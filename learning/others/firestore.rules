@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function eligible() {
+   return request.auth != null
+    && request.auth.token.email_verified == true
+    && request.auth.token.firebase.sign_in_provider == 'google.com'
+    && request.auth.token.email is string
+    && request.auth.token.email.matches('^[^@]+@lsjh\\.tp\\.edu\\.tw$');
+  }
+  // 只允許已經以 Google 完成驗證的指定教師帳號讀取全校紀錄。
+  // 注意：登入頁上的信箱比對不構成權限，此條規則由 Firestore 伺服器驗證。
+  function admin() {
+   return request.auth != null
+    && request.auth.token.email_verified == true
+    && request.auth.token.firebase.sign_in_provider == 'google.com'
+    && request.auth.token.email == 'yunyicc@lsjh.tp.edu.tw';
+  }
+  function owner(uid) { return eligible() && request.auth.uid == uid; }
+  function validSession(subject) {
+   return request.resource.data.keys().hasOnly(['subject','total','correctCount','completed','durationSeconds','questions','finishedAt','createdAt','version','mode','timeLimitSeconds','endReason'])
+    && request.resource.data.subject == subject
+    && subject in ['english', 'math']
+    && (!request.resource.data.keys().hasAny(['mode']) || (subject == 'english' && request.resource.data.mode in ['count','timed']))
+    && (!request.resource.data.keys().hasAny(['timeLimitSeconds']) || (subject == 'english' && request.resource.data.get('mode','') == 'timed' && request.resource.data.timeLimitSeconds is int && request.resource.data.timeLimitSeconds >= 60 && request.resource.data.timeLimitSeconds <= 7200))
+    && (!request.resource.data.keys().hasAny(['endReason']) || (subject == 'english' && request.resource.data.endReason in ['completed','timeup','terminated']))
+    && request.resource.data.version == 1
+    && request.resource.data.total is int
+    && request.resource.data.total >= 0 && request.resource.data.total <= 500
+    && (request.resource.data.total > 0 || (subject == 'english' && request.resource.data.get('mode','') == 'timed'))
+    && request.resource.data.correctCount is int
+    && request.resource.data.correctCount >= 0 && request.resource.data.correctCount <= request.resource.data.total
+    && request.resource.data.completed is bool
+    && request.resource.data.durationSeconds is int
+    && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 86400
+    && request.resource.data.questions is list
+    && request.resource.data.questions.size() <= 500
+    && request.resource.data.finishedAt == request.time
+    && request.resource.data.createdAt == request.time;
+  }
+  match /users/{uid} {
+   allow get, list: if owner(uid) || admin();
+   allow create, update: if owner(uid)
+    && request.resource.data.keys().hasOnly(['email','updatedAt'])
+    && request.resource.data.email == request.auth.token.email
+    && request.resource.data.updatedAt == request.time;
+   allow delete: if false;
+   match /englishSessions/{sessionId} {
+    allow get, list: if owner(uid) || admin();
+    allow create: if owner(uid) && validSession('english');
+    allow update, delete: if false;
+   }
+   match /mathSessions/{sessionId} {
+    allow get, list: if owner(uid) || admin();
+    allow create: if owner(uid) && validSession('math');
+    allow update, delete: if false;
+   }
+   match /firstVisits/{subject} {
+    allow get, list: if owner(uid) || admin();
+    allow create: if owner(uid)
+      && subject in ['english','math']
+      && request.resource.data.keys().hasOnly(['subject','at'])
+      && request.resource.data.subject == subject
+      && request.resource.data.at == request.time;
+    allow update, delete: if false;
+   }
+  }
+
+  // 教師備註：學生沒有讀取或修改權限，僅指定管理員可編輯。
+  match /teacherNotes/{uid} {
+   allow get, list: if admin();
+   allow create, update: if admin()
+    && request.resource.data.keys().hasOnly(['note','updatedAt'])
+    && request.resource.data.note is string
+    && request.resource.data.note.size() <= 500
+    && request.resource.data.updatedAt == request.time;
+   allow delete: if admin();
+  }
+  // 教師後台需要跨所有學生 UID 查詢兩種集合群組。
+  // 這些規則只增加管理員讀取權，不允許管理員修改學生作答紀錄。
+  match /{path=**}/englishSessions/{sessionId} {
+   allow get, list: if admin();
+  }
+  match /{path=**}/mathSessions/{sessionId} {
+   allow get, list: if admin();
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
