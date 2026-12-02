@@ -2,25 +2,84 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><title>龍山國中｜教師管理後台</title>
 <style>
 :root{font:15px/1.55 system-ui,-apple-system,"Microsoft JhengHei",sans-serif;background:#f3f6fc;color:#1c2c47}*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:22px 16px 80px}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}h1{font-size:clamp(24px,4vw,33px);margin:3px 0}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 7px}.sub{color:#687a96}.small{font-size:13px}a{color:#2763ce}button,select,input{font:inherit}button,.btn{border:1px solid #c9d8ee;border-radius:10px;padding:10px 14px;background:white;color:#2456af;cursor:pointer;text-decoration:none}button.primary{background:#2866df;color:white;border-color:#2866df}button:disabled{opacity:.5;cursor:not-allowed}button:hover{filter:brightness(.97)}.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.hidden{display:none!important}.panel{border:1px solid #dfE7f3;background:#fff;border-radius:18px;padding:20px;margin:15px 0;box-shadow:0 8px 24px #18345e0a}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.stat{background:#f4f8ff;border:1px solid #e0e8f6;border-radius:13px;padding:17px;text-align:center}.stat b{display:block;font-size:26px;color:#2355ae}.stat span{font-size:13px;color:#61758f}.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.filters input,.filters select{border:1px solid #c9d5e8;border-radius:10px;padding:10px;min-width:0;background:white;max-width:100%}#studentSelect{max-width:330px;flex:1;min-width:200px}.session{border:1px solid #dde5f0;border-radius:12px;margin:9px 0;overflow:hidden}.session summary{padding:12px 13px;background:#f8faff;cursor:pointer;font-weight:600}.session .inside{padding:11px 14px}.q{padding:10px 0;border-top:1px solid #e8edf5;overflow-wrap:anywhere}.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.badge{border:1px solid #d9e4f2;border-radius:14px;padding:13px;text-align:center;background:#f9fbff}.badge .symbol{font-size:31px}.badge b{font-size:23px;display:block}.badge details{text-align:left;margin:10px 0 0;font-size:13px}.badge details>summary{cursor:pointer}.error{color:#9c2929;background:#fff0ee;border-radius:10px;padding:12px;margin:10px 0}.ok{color:#285d36;background:#edf8f1;border-radius:10px;padding:12px}.muted{color:#657b99}.studentGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px}.student{background:#fff;border:1px solid #dce5f2;border-radius:12px;padding:12px;text-align:left;color:#253b5f}.student.active{border:2px solid #2866df;background:#edf5ff}.student b{display:block;overflow-wrap:anywhere}.student small{display:block;color:#61738e}.pill{font-size:12px;border-radius:30px;padding:3px 9px;background:#edf3ff;color:#2855a1}.levels{display:flex;gap:10px;flex-wrap:wrap}.level{background:#f6f9ff;border-radius:9px;padding:7px 12px}.hint{font-size:13px;color:#667791}.bad{color:#b22e36}.good{color:#1b7a43}.toprow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center}.headnav{display:flex;align-items:center;gap:10px}@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.badges{grid-template-columns:1fr}.panel{padding:14px}.filters>*{flex:1}}
+
+/* 指定作業：獨立的可收合面板，避免擠壓原有教師後台 */
+#assignmentAdmin .hw-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;font-weight:750;font-size:19px;color:#233d63;padding:18px 20px}
+#assignmentAdmin .hw-summary::-webkit-details-marker{display:none}
+#assignmentAdmin .hw-summary::after{content:'展開設定 ▾';font-size:13px;font-weight:600;color:#2461c1;white-space:nowrap}
+#assignmentAdmin[open] .hw-summary::after{content:'收合設定 ▴'}
+#assignmentAdmin{padding:0;overflow:visible}
+#assignmentAdmin .hw-body{padding:0 20px 20px;border-top:1px solid #e5edf7}
+#assignmentAdmin .hw-intro{margin:12px 0 18px}
+#assignmentAdmin .hw-section{margin:17px 0;border:1px solid #dfe8f4;border-radius:14px;padding:14px;background:#fbfcff}
+#assignmentAdmin .hw-section h3{font-size:15px;margin:0 0 10px;color:#2d466b}
+#assignmentAdmin .hw-fields{display:grid;grid-template-columns:minmax(200px,2fr) minmax(160px,1fr) minmax(120px,.7fr);gap:12px}
+#assignmentAdmin .hw-field{display:grid;gap:5px;color:#566980;font-size:13px;font-weight:650}
+#assignmentAdmin .hw-field input{width:100%;padding:11px;border:1px solid #ccd9eb;border-radius:10px;background:#fff;color:#1c2c47}
+#assignmentAdmin .hw-check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#assignmentAdmin .hw-check{display:flex;align-items:center;gap:9px;border:1px solid #dbe5f2;border-radius:11px;background:white;padding:11px 12px;cursor:pointer;min-width:0}
+#assignmentAdmin .hw-check:has(input:checked){background:#eff5ff;border-color:#5489e5;color:#174a9b}
+#assignmentAdmin .hw-check input{width:17px;height:17px;accent-color:#2766d9;flex:none}
+#assignmentAdmin .hw-check strong{font-size:14px}
+#assignmentAdmin .hw-check small{color:#687e99;font-size:12px}
+#assignmentAdmin .hw-types{grid-template-columns:repeat(2,minmax(0,1fr))}
+#assignmentAdmin .hw-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+#assignmentAdmin .hw-tools button{padding:7px 11px;font-size:13px}
+#assignmentAdmin .hw-word-groups{max-height:330px;overflow:auto;overscroll-behavior:contain;border:1px solid #dde7f4;background:#fff;border-radius:12px;padding:10px}
+#assignmentAdmin .hw-unit-words{margin-bottom:13px}
+#assignmentAdmin .hw-unit-words:last-child{margin-bottom:0}
+#assignmentAdmin .hw-unit-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid #e5ebf5}
+#assignmentAdmin .hw-unit-top h4{margin:0;font-size:14px;color:#244d89}
+#assignmentAdmin .hw-unit-top button{font-size:12px;padding:4px 9px}
+#assignmentAdmin .hw-word-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:5px;padding-top:8px}
+#assignmentAdmin .hw-word{display:flex;gap:9px;align-items:flex-start;border:1px solid transparent;border-radius:9px;padding:7px 8px;cursor:pointer;min-width:0}
+#assignmentAdmin .hw-word:hover{background:#f3f7fd}
+#assignmentAdmin .hw-word:has(input:checked){background:#edf4ff;border-color:#d4e4ff}
+#assignmentAdmin .hw-word input{margin-top:3px;accent-color:#2866df}
+#assignmentAdmin .hw-word b{display:block;font-size:14px;overflow-wrap:anywhere}
+#assignmentAdmin .hw-word small{font-size:12px;color:#657a93;overflow-wrap:anywhere}
+#assignmentAdmin .hw-empty{text-align:center;padding:30px 12px;color:#60748c}
+#assignmentAdmin .hw-existing{border-top:1px solid #e4ecf7;margin-top:18px;padding-top:15px}
+#assignmentAdmin .hw-existing .q{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
+#assignmentAdmin .hw-existing .q strong{font-size:14px}
+#assignmentAdmin .hw-existing .q .toolbar button{padding:7px 12px}
+#assignmentAdmin .hw-checkbox{display:inline-flex;align-items:center;gap:7px;margin:3px 0}
+#assignmentAdmin .hw-checkbox input{accent-color:#2866df}
+@media(max-width:700px){#assignmentAdmin .hw-fields{grid-template-columns:1fr}#assignmentAdmin .hw-check-grid,#assignmentAdmin .hw-types{grid-template-columns:1fr 1fr}#assignmentAdmin .hw-body{padding:0 13px 15px}#assignmentAdmin .hw-summary{padding:15px}}
+@media(max-width:430px){#assignmentAdmin .hw-check-grid,#assignmentAdmin .hw-types{grid-template-columns:1fr}#assignmentAdmin .hw-word-grid{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><div class="sub small">LONGSHAN JUNIOR HIGH SCHOOL</div><h1>教師管理後台</h1><div class="sub">學校信箱 · 教師備註 · 作答紀錄 · 獎牌</div></div><div class="headnav"><a class="btn" href="./index.html">學習入口</a><button id="authBtn" class="primary">管理員登入</button></div></header>
 <div id="notice" class="panel">請使用指定教師 Google 帳號登入，以查看學生紀錄。</div>
 <div id="content" class="hidden">
-<section class="panel" id="assignmentAdmin">
- <h2>英文指定作業設定</h2><p class="hint">發布後學生可從英文網站的「指定作業」進入。作業日期預設為今天，可手動修改；取消打亂則依課本單字順序出題。</p>
- <div class="filters"><label>作業名稱 <input id="hwTitle" type="text" maxlength="100" value="英文指定作業"></label><label>作業日期 <input id="hwDate" type="date"></label><label>題數 <input id="hwCount" type="number" min="1" max="500" value="10" style="width:90px"></label></div>
- <h3>選擇單元</h3><div id="hwUnits" class="filters"></div>
- <h3>選擇題型</h3><div class="filters" id="hwTypes"><label><input type="checkbox" value="zh-en" checked> 中文選英文</label><label><input type="checkbox" value="en-zh" checked> 英文選中文</label><label><input type="checkbox" value="spell"> 中文拼寫英文</label><label><input type="checkbox" value="match"> 五對五配對</label></div>
- <h3>選擇單字範圍</h3><div class="toolbar"><button type="button" id="hwSelectAll">所選單元全選</button><button type="button" id="hwClearWords">清除單字勾選</button><span id="hwWordCount" class="hint"></span></div>
- <div id="hwWords" style="max-height:300px;overflow:auto;border:1px solid #dce5f2;border-radius:10px;padding:10px;margin-top:8px"></div>
- <div class="filters" style="margin-top:14px"><label><input id="hwShuffle" type="checkbox" checked> 打亂出題順序</label></div>
+<details class="panel" id="assignmentAdmin">
+ <summary class="hw-summary"><span>英文指定作業設定</span></summary>
+ <div class="hw-body">
+ <p class="hint hw-intro">設定日期、題型、單元和單字範圍；預設依設定當日的臺灣日期，可自行修改。勾選「打亂」才會隨機排序。</p>
+ <div class="hw-section"><h3>基本資料</h3><div class="hw-fields">
+  <label class="hw-field">作業名稱<input id="hwTitle" type="text" maxlength="100" value="英文指定作業"></label>
+  <label class="hw-field">作業日期<input id="hwDate" type="date"></label>
+  <label class="hw-field">題數<input id="hwCount" type="number" min="1" max="500" value="10"></label>
+ </div></div>
+ <div class="hw-section"><h3>選擇單元</h3><div id="hwUnits" class="hw-check-grid"></div></div>
+ <div class="hw-section"><h3>選擇題型</h3><div class="hw-check-grid hw-types" id="hwTypes">
+  <label class="hw-check"><input type="checkbox" value="zh-en" checked><strong>中文選英文</strong></label>
+  <label class="hw-check"><input type="checkbox" value="en-zh" checked><strong>英文選中文</strong></label>
+  <label class="hw-check"><input type="checkbox" value="spell"><strong>中文拼寫英文</strong></label>
+  <label class="hw-check"><input type="checkbox" value="match"><strong>五對五配對</strong></label>
+ </div></div>
+ <div class="hw-section"><h3>選擇單字範圍</h3>
+  <div class="hw-tools"><button type="button" id="hwSelectAll">全部選取</button><button type="button" id="hwClearWords">全部清除</button><span id="hwWordCount" class="pill">已選 0 個單字</span></div>
+  <div id="hwWords" class="hw-word-groups"></div>
+ </div>
+ <div class="hw-section"><label class="hw-checkbox"><input id="hwShuffle" type="checkbox" checked> <strong>打亂出題順序</strong></label><p class="hint" style="margin:3px 0">未勾選則依課本單字順序出題。</p></div>
  <div class="toolbar"><button class="primary" type="button" id="hwPublish">發布指定作業</button><button type="button" id="hwReset">清空編輯，新增作業</button></div>
  <p id="hwStatus" class="hint" role="status"></p>
- <h3>已建立的指定作業</h3><div id="hwExisting">讀取中…</div>
- </section>
+ <div class="hw-existing"><div class="toprow"><h3>已建立的指定作業</h3><button type="button" id="hwRefresh">重新讀取</button></div><div id="hwExisting" aria-live="polite">登入後讀取…</div></div>
+ </div>
+ </details>
 <section class="stats"><div class="stat"><b id="statStudents">0</b><span>有紀錄學生</span></div><div class="stat"><b id="statSessions">0</b><span>練習紀錄</span></div><div class="stat"><b id="statEnglish">0</b><span>英文練習</span></div><div class="stat"><b id="statMath">0</b><span>數學練習</span></div></section>
 <section class="panel"><div class="toprow"><h2>學生列表</h2><div class="toolbar"><button id="refreshBtn">重新整理</button><button id="exportBtn">匯出 CSV</button></div></div><div class="filters"><input id="findStudent" placeholder="搜尋學生信箱／UID" aria-label="搜尋學生"><select id="studentSelect" aria-label="選擇學生"><option value="">所有學生</option></select><select id="subjectFilter" aria-label="選擇科目"><option value="all">全部科目</option><option value="english">英文</option><option value="math">數學</option></select></div><div id="students" class="studentGrid"></div><p class="hint">系統只收集已驗證的學校信箱及學習紀錄，不向學生索取姓名。教師可自行新增備註；僅管理員可見。</p></section>
-<section class="panel" id="notesPanel"><h2>教師備註（僅管理員可見）</h2><p class="hint" id="noteTarget">請先選擇一位學生，再新增備註（例如座號或姓名）。</p><div class="filters"><input id="teacherNote" maxlength="500" placeholder="自行備註學生（不會要求學生填寫）" aria-label="教師備註" style="flex:1"><button id="saveNote" class="primary">儲存備註</button></div><div class="small muted" id="noteStatus"></div></section><section class="panel"><div class="toprow"><h2>獎勵統計</h2><span id="scopeLabel" class="pill">全部學生</span></div><div id="badges" class="badges"></div><p class="hint">每天練習、完美作答、練習多多均依已完成且至少 10 題的紀錄計算；同一天兩科只得一枚每天練習獎勵。獎勵為即時計算結果，不是學生可直接修改的獎勵欄位。</p></section>
+<section class="panel" id="notesPanel"><h2>教師備註（僅管理員可見）</h2><p class="hint" id="noteTarget">請先選擇一位學生，再新增備註（例如座號或姓名）。</p><div class="filters"><input id="teacherNote" maxlength="500" placeholder="自行備註學生（不會要求學生填寫）" aria-label="教師備註" style="flex:1"><button id="saveNote" class="primary">儲存備註</button></div><div class="small muted" id="noteStatus"></div></section><section class="panel"><div class="toprow"><h2>獎勵統計</h2><span id="scopeLabel" class="pill">全部學生</span></div><div id="badges" class="badges"></div><p class="hint">指定作業只要完整完成，不論題數都算一次有效練習；一般練習須至少 10 題才計入每天練習與練習多多。完美作答只要完整完成且全部第一次答對即可；同一天兩科只得一枚每天練習獎勵。獎勵依既有測驗紀錄即時計算。</p></section>
 <section class="panel"><h2>英文單字精熟度（已練習單字）</h2><div class="levels" id="masteryLevels"></div><div id="masteryDetails" class="small"></div><p class="hint">僅統計已在練習紀錄出現的單字；未出現者視為初學。熟悉：連續答對至少 3 次且拼寫成功 1 次。精熟：連續答對至少 5 次、拼寫成功 2 次且成功作答橫跨 2 個臺灣日期。</p></section>
 <section class="panel"><div class="toprow"><h2>逐次練習／逐題作答</h2><span id="recordCount" class="pill">0 筆</span></div><div id="sessions"></div></section>
 </div>
@@ -53,7 +112,7 @@ function filtered(){return state.records.filter(r=>(!state.filter||r.uid===state
 function renderNotes(){const uid=state.filter;const input=$('teacherNote');input.disabled=!uid;$('saveNote').disabled=!uid;$('noteTarget').textContent=uid?'學生：'+(state.profiles[uid]?.email||uid):'先選擇一位學生，才能編輯備註。';if(document.activeElement!==input)input.value=uid?(state.notes[uid]||''):'';}
 $('saveNote').onclick=async()=>{const uid=state.filter;if(!uid||!state.user)return;const note=$('teacherNote').value.trim();$('saveNote').disabled=true;$('noteStatus').textContent='儲存中…';try{await setDoc(doc(db,'teacherNotes',uid),{note,updatedAt:serverTimestamp()});state.notes[uid]=note;$('noteStatus').textContent='已儲存（僅教師可見）';renderStudents()}catch(e){$('noteStatus').textContent='儲存失敗：'+e.message}finally{$('saveNote').disabled=false}};
 function renderStudents(){const uids=allUids(),select=$('studentSelect'),current=state.filter;select.replaceChildren(new Option('所有學生',''));uids.forEach(u=>select.add(new Option((state.profiles[u]?.email||u),u)));select.value=current;const text=$('findStudent').value.toLowerCase().trim();$('students').replaceChildren();uids.filter(u=>(u+' '+(state.profiles[u]?.email||'')+' '+(state.notes[u]||'')).toLowerCase().includes(text)).forEach(uid=>{const rows=state.records.filter(x=>x.uid===uid),b=document.createElement('button');b.className='student'+(state.filter===uid?' active':'');b.innerHTML=`<b>${esc(state.profiles[uid]?.email||uid)}</b><small>${esc(state.notes[uid]||'（未備註）')} · ${rows.length} 次練習 · 最近：${esc(fmt(rows[0]?.date))}</small>`;b.onclick=()=>{state.filter=state.filter===uid?'':uid;render()};$('students').append(b)});if(!uids.length)$('students').innerHTML='<p class="muted">目前尚無雲端練習紀錄。</p>'}
-function badgeEvents(rows){const out=[],days=new Set();let count=0;for(const r of [...rows].sort((a,b)=>(a.date?.getTime()||0)-(b.date?.getTime()||0))){if(!r.completed||r.total<10||r.questions?.length!==r.total)continue;count++;const d=day(r.date||new Date(0));if(!days.has(d)){days.add(d);out.push({type:'daily',date:r.date,subject:r.subject})}if(r.correctCount===r.total)out.push({type:'perfect',date:r.date,subject:r.subject});if(count%50===0)out.push({type:'fifty',date:r.date,subject:r.subject})}return out}
+function badgeEvents(rows){const out=[],days=new Set();let count=0;for(const r of [...rows].sort((a,b)=>(a.date?.getTime()||0)-(b.date?.getTime()||0))){if(!r.completed||r.total<1||r.questions?.length!==r.total)continue;if(r.correctCount===r.total)out.push({type:'perfect',date:r.date,subject:r.subject});if(r.total<10&&!r.assignmentId)continue;count++;const d=day(r.date||new Date(0));if(!days.has(d)){days.add(d);out.push({type:'daily',date:r.date,subject:r.subject})}if(count%50===0)out.push({type:'fifty',date:r.date,subject:r.subject})}return out}
 function badgesForView(){if(state.filter)return badgeEvents(state.records.filter(r=>r.uid===state.filter)).map(b=>({...b,uid:state.filter}));return allUids().flatMap(uid=>badgeEvents(state.records.filter(r=>r.uid===uid)).map(b=>({...b,uid})))}
 function renderBadges(){const definitions=[['daily','📅','每天練習'],['perfect','🏆','完美作答'],['fifty','⭐','練習多多']],events=badgesForView();$('badges').innerHTML=definitions.map(([key,symbol,label])=>{const hits=events.filter(x=>x.type===key);return `<div class="badge"><div class="symbol">${symbol}</div><div>${label}</div><b>${hits.length}</b><details><summary>獲獎明細</summary>${hits.length?hits.map(x=>`<div>${esc(fmt(x.date))} · ${name(x.subject)}${x.uid?' · '+esc(state.notes[x.uid]?.trim()||x.uid):''}</div>`).join(''):'目前沒有獲獎紀錄'}</details></div>`}).join('')}
 function masteryRows(rows){const states=new Map();for(const r of [...rows].filter(x=>x.subject==='english').sort((a,b)=>(a.date?.getTime()||0)-(b.date?.getTime()||0))){for(const q of r.questions||[]){if(!['spell','zh-en','en-zh'].includes(q.type))continue;const k=q.wordId||`${q.unit||'?'}:${q.type==='en-zh'?q.prompt:q.answer}`,s=states.get(k)||{id:k,word:q.type==='en-zh'?q.prompt:q.answer,unit:q.unit||'?',streak:0,spell:0,days:[],level:0};if(!q.correct){s.streak=0;s.spell=0;s.days=[];s.level=0}else{s.streak++;if(q.type==='spell')s.spell++;const d=day(r.date||new Date(0));if(!s.days.includes(d))s.days.push(d);s.level=s.streak>=5&&s.spell>=2&&s.days.length>=2?2:s.streak>=3&&s.spell>=1?1:0}states.set(k,s)}}return [...states.values()].sort((a,b)=>String(a.unit??'').localeCompare(String(b.unit??''),'zh-Hant',{numeric:true})||String(a.word??'').localeCompare(String(b.word??''),'en'))}
@@ -65,23 +124,38 @@ function csvCell(v){const s=String(v??'');return '"'+( /^[=+\-@\t\r]/.test(s)?"'
 $('exportBtn').onclick=()=>{if(!state.user)return;const data=[['學生UID','學校信箱','教師備註','科目','完成時間','已完成','總題數','答對題數','秒數','題號','題型','題目','第一次答案','正確答案','第一次答對','訂正紀錄']];for(const r of filtered())for(const [i,q] of (r.questions||[]).entries())data.push([r.uid,state.profiles[r.uid]?.email||'',state.notes[r.uid]||'',name(r.subject),fmt(r.date),r.completed?'是':'否',r.total,r.correctCount,r.durationSeconds,i+1,q.type,q.prompt,q.submitted,q.answer,q.correct?'是':'否',(q.attempts||[]).join(' → ')]);const csv='\ufeff'+data.map(row=>row.map(csvCell).join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='龍山國中_學習紀錄_'+day(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 // 指定作業：僅教師帳號可寫入，既有學生備註與成績讀取不變。
-const unitWords=window.assignmentWords||{};
+const unitWords=window.assignmentWords||{};if(!Object.keys(unitWords).length)console.warn('assignment-words.js 未載入：請確認與 admin.html 位於同一資料夾');
 let editingHwId=null,hwDocs=[];
 function taipeiToday(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
 $('hwDate').value=taipeiToday();
-Object.keys(unitWords).forEach(u=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" value="${u}"> Unit ${u}（${unitWords[u].length} 字）`;$('hwUnits').append(l)});
+Object.keys(unitWords).forEach(u=>{const l=document.createElement('label');l.className='hw-check';l.innerHTML=`<input type="checkbox" value="${u}"><span><strong>Unit ${u}</strong><br><small>${unitWords[u].length} 個單字</small></span>`;$('hwUnits').append(l)});
 function hwSelectedUnits(){return [...$('hwUnits').querySelectorAll('input:checked')].map(x=>+x.value)}
-function drawHwWords(){const chosen=hwSelectedUnits(),prior=new Set([...$('hwWords').querySelectorAll('input:checked')].map(x=>x.value));$('hwWords').replaceChildren();for(const u of chosen){const heading=document.createElement('h4');heading.textContent='Unit '+u;$('hwWords').append(heading);unitWords[u].forEach((w,i)=>{const label=document.createElement('label');label.style.cssText='display:inline-flex;align-items:center;gap:5px;min-width:175px;padding:5px 8px';const input=document.createElement('input');input.type='checkbox';input.value=`${u}-${i}`;input.checked=prior.has(input.value);const span=document.createElement('span');span.textContent=w.en+'（'+w.zh+'）';label.append(input,span);$('hwWords').append(label)})}hwCountWords()}
-function hwCountWords(){$('hwWordCount').textContent=`已勾選 ${$('hwWords').querySelectorAll('input:checked').length} 個單字`}
+function drawHwWords(){
+ const chosen=hwSelectedUnits(),prior=new Set([...$('hwWords').querySelectorAll('input:checked')].map(x=>x.value));
+ $('hwWords').replaceChildren();
+ if(!chosen.length){const empty=document.createElement('p');empty.className='hw-empty';empty.textContent='先在上方選擇單元，即可挑選單字';$('hwWords').append(empty);hwCountWords();return;}
+ for(const u of chosen){
+  const group=document.createElement('section');group.className='hw-unit-words';
+  const bar=document.createElement('div');bar.className='hw-unit-top';const heading=document.createElement('h4');heading.textContent='Unit '+u+' · '+unitWords[u].length+' 個單字';
+  const buttons=document.createElement('div');buttons.className='toolbar';
+  for(const [label,checked] of [['全選',true],['清除',false]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{group.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=checked);hwCountWords()};buttons.append(b)}
+  bar.append(heading,buttons);group.append(bar);const grid=document.createElement('div');grid.className='hw-word-grid';
+  unitWords[u].forEach((w,i)=>{const label=document.createElement('label');label.className='hw-word';const input=document.createElement('input');input.type='checkbox';input.value=`${u}-${i}`;input.checked=prior.has(input.value);const span=document.createElement('span');const en=document.createElement('b');en.textContent=w.en;const zh=document.createElement('small');zh.textContent=w.zh;span.append(en,zh);label.append(input,span);grid.append(label)});
+  group.append(grid);$('hwWords').append(group);
+ }
+ hwCountWords();
+}
+function hwCountWords(){$('hwWordCount').textContent=`已選 ${$('hwWords').querySelectorAll('input:checked').length} 個單字`}
 $('hwUnits').onchange=drawHwWords;$('hwWords').onchange=hwCountWords;
 $('hwSelectAll').onclick=()=>{$('hwWords').querySelectorAll('input').forEach(x=>x.checked=true);hwCountWords()};$('hwClearWords').onclick=()=>{$('hwWords').querySelectorAll('input').forEach(x=>x.checked=false);hwCountWords()};
 function resetHw(){editingHwId=null;$('hwTitle').value='英文指定作業';$('hwDate').value=taipeiToday();$('hwCount').value='10';$('hwShuffle').checked=true;$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=false);$('hwTypes').querySelectorAll('input').forEach((x,i)=>x.checked=i<2);drawHwWords();$('hwPublish').textContent='發布指定作業';$('hwStatus').textContent=''}
 $('hwReset').onclick=resetHw;
-async function loadHw(){if(!state.user)return;try{const snap=await getDocs(collection(db,'englishAssignments'));hwDocs=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.assignmentDate||'').localeCompare(a.assignmentDate||''));renderHw()}catch(e){$('hwExisting').textContent='讀取作業失敗：'+e.message}}
-function renderHw(){const box=$('hwExisting');box.replaceChildren();if(!hwDocs.length){box.textContent='尚無指定作業';return}for(const hw of hwDocs){const row=document.createElement('div');row.className='q';const name=document.createElement('strong');name.textContent=`${hw.title} · ${hw.assignmentDate} · ${hw.questionCount} 題 · ${hw.published?'已發布':'已下架'}`;const actions=document.createElement('div');actions.className='toolbar';const edit=document.createElement('button');edit.textContent='編輯';edit.onclick=()=>{editingHwId=hw.id;$('hwTitle').value=hw.title;$('hwDate').value=hw.assignmentDate;$('hwCount').value=hw.questionCount;$('hwShuffle').checked=hw.shuffle!==false;$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=hw.units.includes(+x.value));drawHwWords();const ids=new Set(hw.wordIds);$('hwWords').querySelectorAll('input').forEach(x=>x.checked=ids.has(x.value));hwCountWords();$('hwTypes').querySelectorAll('input').forEach(x=>x.checked=hw.types.includes(x.value));$('hwPublish').textContent='儲存作業設定';$('hwStatus').textContent='目前正在編輯：'+hw.title;window.scrollTo({top:$('assignmentAdmin').offsetTop,behavior:'smooth'})};const toggle=document.createElement('button');toggle.textContent=hw.published?'下架':'重新發布';toggle.onclick=async()=>{try{await updateDoc(doc(db,'englishAssignments',hw.id),{published:!hw.published,updatedAt:serverTimestamp()});await loadHw()}catch(e){alert('更新失敗：'+e.message)}};actions.append(edit,toggle);row.append(name,actions);box.append(row)}}
+$('hwRefresh').onclick=loadHw;
+async function loadHw(){if(!state.user)return;$('hwExisting').textContent='正在讀取作業…';try{const snap=await getDocs(collection(db,'englishAssignments'));hwDocs=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.assignmentDate||'').localeCompare(a.assignmentDate||''));renderHw()}catch(e){$('hwExisting').textContent='讀取作業失敗：'+e.message+'。請確認 Firebase 的 firestore.rules 已發布，且使用管理員 Google 帳號登入。'}}
+function renderHw(){const box=$('hwExisting');box.replaceChildren();if(!hwDocs.length){box.textContent='尚無指定作業';return}for(const hw of hwDocs){const row=document.createElement('div');row.className='q';const name=document.createElement('strong');name.textContent=`${hw.title} · ${hw.assignmentDate} · ${hw.questionCount} 題 · ${hw.published?'已發布':'已下架'}`;const actions=document.createElement('div');actions.className='toolbar';const edit=document.createElement('button');edit.textContent='編輯';edit.onclick=()=>{editingHwId=hw.id;$('hwTitle').value=hw.title;$('hwDate').value=hw.assignmentDate;$('hwCount').value=hw.questionCount;$('hwShuffle').checked=hw.shuffle!==false;$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=hw.units.includes(+x.value));drawHwWords();const ids=new Set(hw.wordIds);$('hwWords').querySelectorAll('input').forEach(x=>x.checked=ids.has(x.value));hwCountWords();$('hwTypes').querySelectorAll('input').forEach(x=>x.checked=hw.types.includes(x.value));$('hwPublish').textContent='儲存作業設定';$('hwStatus').textContent='目前正在編輯：'+hw.title;$('assignmentAdmin').open=true;$('assignmentAdmin').scrollIntoView({behavior:'smooth',block:'start'})};const toggle=document.createElement('button');toggle.textContent=hw.published?'下架':'重新發布';toggle.onclick=async()=>{try{await updateDoc(doc(db,'englishAssignments',hw.id),{published:!hw.published,updatedAt:serverTimestamp()});await loadHw()}catch(e){alert('更新失敗：'+e.message)}};actions.append(edit,toggle);row.append(name,actions);box.append(row)}}
 $('hwPublish').onclick=async()=>{const units=hwSelectedUnits(),wordIds=[...$('hwWords').querySelectorAll('input:checked')].map(x=>x.value),types=[...$('hwTypes').querySelectorAll('input:checked')].map(x=>x.value),count=Number($('hwCount').value),date=$('hwDate').value,title=$('hwTitle').value.trim();const status=$('hwStatus');
  if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!units.length||!wordIds.length||!types.length||!Number.isInteger(count)||count<1||count>500){status.textContent='請填妥作業名稱、日期、題數、單元、題型和至少一個單字。';return}
  if(types.includes('match')&&(wordIds.length<5|| (types.length===1&&count%5!==0)||count<5)){status.textContent='配對題需要至少 5 個單字；只選配對時題數必須是 5 的倍數。';return}
  const selectedWords=wordIds.map(id=>{const [u,i]=id.split('-').map(Number);return unitWords[u][i]});if(types.includes('match')&&(new Set(selectedWords.map(w=>w.zh)).size<5||new Set(selectedWords.map(w=>w.en)).size<5)){status.textContent='配對題需至少 5 個中英文都不重複的單字。';return}
- const payload={title,assignmentDate:date,questionCount:count,units,types,wordIds,shuffle:$('hwShuffle').checked,published:true,updatedAt:serverTimestamp()};$('hwPublish').disabled=true;status.textContent='正在儲存…';try{if(editingHwId)await updateDoc(doc(db,'englishAssignments',editingHwId),payload);else await addDoc(collection(db,'englishAssignments'),{...payload,createdAt:serverTimestamp()});status.textContent='指定作業已成功發布！';editingHwId=null;await loadHw();$('hwPublish').textContent='發布指定作業'}catch(e){status.textContent='儲存失敗：'+e.message}finally{$('hwPublish').disabled=false}};
+ const payload={title,assignmentDate:date,questionCount:count,units,types,wordIds,shuffle:$('hwShuffle').checked,published:true,updatedAt:serverTimestamp()};$('hwPublish').disabled=true;status.textContent='正在儲存…';try{if(editingHwId)await updateDoc(doc(db,'englishAssignments',editingHwId),payload);else await addDoc(collection(db,'englishAssignments'),{...payload,createdAt:serverTimestamp()});status.textContent='指定作業已成功發布！';editingHwId=null;await loadHw();$('hwPublish').textContent='發布指定作業'}catch(e){status.textContent='儲存失敗：'+e.message+(e.code==='permission-denied'?'。請在 Firebase Console 發布更新包內的 Firestore 規則。':'')}finally{$('hwPublish').disabled=false}};
 </script></main></body></html>

@@ -124,7 +124,7 @@
 <section id="assignmentPanel" class="panel hidden" aria-label="指定作業">
  <div class="row-between"><h2>指定作業</h2><button type="button" class="secondary" id="assignmentBack">返回練習</button></div>
  <p class="hint">老師指定的單元、題型、題數及單字範圍將自動套用。請登入學校帳號以儲存成績。</p>
- <div id="assignmentList" class="assignment-list">讀取指定作業中…</div><p id="assignmentError" class="error-text" role="alert"></p>
+ <div id="assignmentList" class="assignment-list">讀取指定作業中…</div><button type="button" class="secondary" id="assignmentRetry" style="margin-top:12px">重新讀取指定作業</button><p id="assignmentError" class="error-text" role="alert"></p>
 </section>
 <section id="studySetup" class="panel hidden">
  <div class="study-nav"><div class="study-title">選擇背誦單元</div><button type="button" class="mastery-help-btn" data-mastery-help>精熟度</button></div>
@@ -2026,7 +2026,7 @@ function openAssignmentView(){
  const box=$('assignmentList');box.textContent='讀取指定作業中…';
  (async()=>{try{
    await Promise.race([window.schoolHubReady,new Promise(resolve=>setTimeout(resolve,2500))]);
-   if(!window.schoolHub?.user){box.textContent='請先使用上方「登入」按鈕登入學校帳號，再查看指定作業。';return}
+   if(!window.schoolHub?.user){box.textContent='請先使用上方「登入」按鈕登入學校 Google 帳號，再點「重新讀取指定作業」。';return}
    const list=await window.schoolHub.listAssignments();
    box.replaceChildren();
    if(!list.length){box.textContent='目前沒有已發布的指定作業。';return}
@@ -2046,9 +2046,10 @@ function openAssignmentView(){
      };
      article.append(heading,date,detail,types,range,button);box.append(article);
    }
- }catch(e){box.textContent='讀取作業失敗：'+(e?.message||e)}})();
+ }catch(e){box.textContent='讀取作業失敗：'+(e?.message||e)+(e?.code==='permission-denied'?'。請老師確認 Firebase Firestore 已發布指定作業的規則，並使用學校 Google 帳號登入。':'')}})();
 }
 $('openAssignment').addEventListener('click',openAssignmentView);
+$('assignmentRetry').onclick=openAssignmentView;
 $('assignmentBack').onclick=()=>{$('assignmentPanel').classList.add('hidden');$('setup').classList.remove('hidden')};
 
 // 背單字模式：使用相同的課本單字資料，維持單元及單元內原始順序。
