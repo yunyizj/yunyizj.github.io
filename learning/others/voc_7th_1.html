@@ -2050,11 +2050,12 @@ function openAssignmentView(){
  const box=$('assignmentList');box.textContent='讀取指定作業中…';
  (async()=>{try{
    await Promise.race([window.schoolHubReady,new Promise(resolve=>setTimeout(resolve,2500))]);
-   const list=await window.schoolHub.listAssignments();
+    // 學生僅可看見正在公告期間內的作業；公告前與公告結束後都不列出。
+    const list=(await window.schoolHub.listAssignments()).filter(item=>assignmentTimeStatus(item)==='open');
    let finishedIds=new Set();
    if(window.schoolHub.user&&list.some(x=>x.allowRepeat===false)){try{const history=await window.schoolHub.getDashboard('english');finishedIds=new Set((history.sessions||[]).filter(x=>x.completed&&x.assignmentId).map(x=>x.assignmentId))}catch(e){console.warn('無法預先讀取作業完成狀態，開始時仍會再次確認',e)}}
    box.replaceChildren();
-   if(!list.length){box.textContent='目前沒有已發布的指定作業。';return}
+   if(!list.length){box.textContent='目前沒有正在公告的指定作業。';return}
    for(const item of list){
      const article=document.createElement('article');article.className='assignment-item';
      const heading=document.createElement('h3');heading.textContent=item.title||'英文指定作業';
