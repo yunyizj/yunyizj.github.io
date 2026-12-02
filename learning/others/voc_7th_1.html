@@ -1869,6 +1869,11 @@ async function start(custom){
  if(custom?.assignmentId){
   try{const live=await window.schoolHub?.getAssignment?.(custom.assignmentId);
    if(!live){alert('這份指定作業已被老師刪除或停止發布，無法再次作答。已完成的練習紀錄仍會保留。');return}
+   const timeStatus=assignmentTimeStatus(live);
+   if(timeStatus!=='open'){alert(timeStatus==='not-open'?'這份指定作業尚未到公告時間。':'這份指定作業的公告已結束，無法開始新的作答。');return}
+   if(await assignmentAlreadyFinished(live)){alert('這份指定作業設定為不可重複作答，你已完成過一次。');return}
+   // 必須依據最新資料決定，不沿用結果頁再試一次保存的舊設定。
+   custom={...custom,units:live.units,n:live.questionCount,types:live.types,choose:live.types.some(t=>t==='zh-en'||t==='en-zh'),spell:live.types.includes('spell'),match:live.types.includes('match'),wordIds:live.wordIds,shuffle:live.shuffle,assignmentTitle:live.title,assignmentDate:live.assignmentDate};
   }catch(e){alert('無法確認指定作業狀態，請檢查網路連線後重試。'+(e?.message||''));return}
  }
  const units=custom?.units??getUnits();let n=custom?.n??Number($('numQuestions').value);const mode=custom?.mode??selectedMode(),minutes=custom?.minutes??Number($('timedMinutes').value);let choose=custom?.choose??$('chooseType').checked,spell=custom?.spell??$('spellType').checked,match=custom?.match??$('matchType').checked;
@@ -2020,10 +2025,22 @@ function finish(terminated=false,timeUp=false){
  $('finishedAtEnglish').textContent=(config?.assignmentId?'指定作業：'+(config.assignmentTitle||'英文指定作業')+' · 作業日期：'+config.assignmentDate+'｜':'')+'完成時間：'+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
  const typenames=[['zh-en','中文選英文'],['en-zh','英文選中文'],['spell','拼音題'],['match','配對題']];$('resultStats').innerHTML='';const stats=[...typenames.filter(([type])=>answers.some(a=>a.type===type)).map(([type,name])=>({name,value:`${answers.filter(a=>a.type===type&&a.correct).length} / ${answers.filter(a=>a.type===type).length}`})),{name:'練習時間',value:timeString(seconds)}];stats.forEach(s=>{const box=document.createElement('div');box.className='result-stat';const label=document.createElement('div');label.className='muted';label.textContent=s.name;const strong=document.createElement('strong');strong.textContent=s.value;box.append(label,strong);$('resultStats').append(box)});
  const wrong=new Map();answers.filter(a=>!a.correct).forEach(a=>{const x=wrong.get(a.word.id);wrong.set(a.word.id,{...a.word,count:(x?.count||0)+1})});$('wrongCount').textContent=`${wrong.size} 個`;$('wrongList').innerHTML='';if(!wrong.size){const p=document.createElement('p');p.textContent='全部答對！沒有需要複習的單字。';p.className='muted';$('wrongList').append(p)}else{for(const w of wrong.values()){const item=document.createElement('div');item.className='wrong-item';const en=document.createElement('div');en.className='wrong-en';en.textContent=w.en;const tag=document.createElement('span');tag.className='tag';tag.textContent=`Unit ${w.unit} · 答錯 ${w.count} 次`;en.append(tag);const ipa=document.createElement('div');ipa.className='wrong-ipa';ipa.textContent=w.ipa?`/${w.ipa}/`:'音標未提供';const zh=document.createElement('div');zh.className='wrong-zh';zh.textContent=w.zh;item.append(en,ipa,zh);$('wrongList').append(item)}}window.scrollTo(0,0);saveEnglishSession(seconds,terminated,timeUp)}
-async function saveEnglishSession(seconds,terminated=false,timeUp=false){const payload={subject:'english',assignmentId:config?.assignmentId||null,assignmentDate:config?.assignmentDate||null,assignmentTitle:config?.assignmentTitle||null,mode:isTimed()?'timed':'count',timeLimitSeconds:isTimed()?timedLimitSeconds:null,endReason:terminated?'terminated':timeUp?'timeup':'completed',completed:!terminated&&(isTimed()||answers.length===quizTotal()),total:isTimed()?answers.length:quizTotal(),durationSeconds:seconds,questions:answers.map((a,i)=>({prompt:a.type==='en-zh'||a.type==='match'&&a.matchSide==='en'?a.word.en:a.word.zh,type:a.type,answer:a.type==='en-zh'||a.type==='match'&&a.matchSide==='en'?a.word.zh:a.word.en,submitted:a.given,correct:a.correct,choices:a.choices||[],attempts:a.attempts||[a.given],unit:a.word.unit,wordId:a.word.id}))};try{await window.schoolHub?.saveSession(payload);masteryFetch=null;await refreshMastery(true)}catch(e){console.warn('無法儲存練習紀錄',e);window.schoolHub?.showSaveError?.(e.message)}}
+async function saveEnglishSession(seconds,terminated=false,timeUp=false){const payload={subject:'english',assignmentId:config?.assignmentId||null,assignmentDate:config?.assignmentDate||null,assignmentTitle:config?.assignmentTitle||null,mode:isTimed()?'timed':'count',timeLimitSeconds:isTimed()?timedLimitSeconds:null,endReason:terminated?'terminated':timeUp?'timeup':'completed',completed:!terminated&&(isTimed()||answers.length===quizTotal()),total:isTimed()?answers.length:quizTotal(),durationSeconds:seconds,questions:answers.map((a,i)=>({prompt:a.type==='en-zh'||a.type==='match'&&a.matchSide==='en'?a.word.en:a.word.zh,type:a.type,answer:a.type==='en-zh'||a.type==='match'&&a.matchSide==='en'?a.word.zh:a.word.en,submitted:a.given,correct:a.correct,choices:a.choices||[],attempts:a.attempts||[a.given],unit:a.word.unit,wordId:a.word.id}))};try{const saved=await window.schoolHub?.saveSession(payload);if(payload.assignmentId&&payload.completed&&!window.schoolHub?.user)markGuestFinished(payload.assignmentId);masteryFetch=null;await refreshMastery(true)}catch(e){console.warn('無法儲存練習紀錄',e);window.schoolHub?.showSaveError?.(e.message)}}
 $('retryBtn').onclick=()=>start(config);$('backBtn').onclick=()=>{$('results').classList.add('hidden');if(config?.assignmentId){openAssignmentView()}else{$('setup').classList.remove('hidden')}window.scrollTo(0,0)};
 
 
+// 時間由 Firestore 設定的 ISO 時刻判定（教師輸入時採 Asia/Taipei）。
+function assignmentTimeStatus(hw){const now=Date.now(),begin=hw.announceAt?Date.parse(hw.announceAt):NaN,end=hw.announceEndAt?Date.parse(hw.announceEndAt):NaN;if(Number.isFinite(begin)&&now<begin)return 'not-open';if(Number.isFinite(end)&&now>=end)return 'closed';return 'open'}
+function assignmentDateDisplay(x){const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'未設定（舊版作業）'}
+function guestAssignmentKey(id){return 'lsjh-assignment-finished-'+id}
+function guestAlreadyFinished(id){try{return localStorage.getItem(guestAssignmentKey(id))==='1'}catch{return false}}
+function markGuestFinished(id){try{localStorage.setItem(guestAssignmentKey(id),'1')}catch{}}
+async function assignmentAlreadyFinished(hw){
+ if(hw.allowRepeat!==false)return false;
+ if(!window.schoolHub?.user)return guestAlreadyFinished(hw.id);
+ const dashboard=await window.schoolHub.getDashboard('english');
+ return (dashboard.sessions||[]).some(s=>s.completed&&s.assignmentId===hw.id);
+}
 // 指定作業：資料來自教師唯讀發布清單，學生不能改寫作業內容。
 let activeAssignment=null;
 const assignmentTypeLabels={'zh-en':'中文選英文','en-zh':'英文選中文','spell':'中文拼寫英文','match':'五對五配對'};
@@ -2034,6 +2051,8 @@ function openAssignmentView(){
  (async()=>{try{
    await Promise.race([window.schoolHubReady,new Promise(resolve=>setTimeout(resolve,2500))]);
    const list=await window.schoolHub.listAssignments();
+   let finishedIds=new Set();
+   if(window.schoolHub.user&&list.some(x=>x.allowRepeat===false)){try{const history=await window.schoolHub.getDashboard('english');finishedIds=new Set((history.sessions||[]).filter(x=>x.completed&&x.assignmentId).map(x=>x.assignmentId))}catch(e){console.warn('無法預先讀取作業完成狀態，開始時仍會再次確認',e)}}
    box.replaceChildren();
    if(!list.length){box.textContent='目前沒有已發布的指定作業。';return}
    for(const item of list){
@@ -2043,14 +2062,21 @@ function openAssignmentView(){
      const detail=document.createElement('p');detail.textContent=`Unit ${(item.units||[]).join('、')} · ${item.questionCount} 題 · ${item.shuffle?'打亂順序':'依課本順序'}`;
      const types=document.createElement('p');types.textContent='題型：'+(item.types||[]).map(x=>assignmentTypeLabels[x]||x).join('、');
      const range=document.createElement('p');range.textContent=`範圍：${item.wordIds?.length||0} 個指定單字`;
-     const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='開始作業（可重複作答）';
+     const publish=document.createElement('p');publish.textContent='公告時間：'+assignmentDateDisplay(item.announceAt);
+     const end=document.createElement('p');end.textContent='結束公告時間：'+assignmentDateDisplay(item.announceEndAt);
+     const repeat=document.createElement('p');repeat.textContent='重複作答：'+(item.allowRepeat===false?'不允許（每位學生限一次）':'允許');
+     const timeState=assignmentTimeStatus(item);
+     const button=document.createElement('button');button.type='button';button.className='primary';
+     button.textContent=timeState==='not-open'?'尚未開始公告':timeState==='closed'?'公告已結束':'開始作業';
+     button.disabled=timeState!=='open';
+     if(timeState==='open'&&item.allowRepeat===false&&(window.schoolHub?.user?finishedIds.has(item.id):guestAlreadyFinished(item.id))){button.textContent='已完成（不可重複）';button.disabled=true}
      button.onclick=async()=>{
        activeAssignment=item;
        $('assignmentError').textContent='';
        await start({units:item.units,n:item.questionCount,mode:'count',minutes:0,choose:item.types.some(t=>t==='zh-en'||t==='en-zh'),spell:item.types.includes('spell'),match:item.types.includes('match'),types:item.types,onlyUnmastered:false,scopeMode:'custom',wordIds:item.wordIds,shuffle:item.shuffle,assignmentId:item.id,assignmentDate:item.assignmentDate,assignmentTitle:item.title});
        if($('quiz').classList.contains('hidden')){$('assignmentError').textContent=$('setupError').textContent||'無法開始這份作業。';}else{$('assignmentPanel').classList.add('hidden');}
      };
-     article.append(heading,date,detail,types,range,button);box.append(article);
+     article.append(heading,date,publish,end,repeat,detail,types,range,button);box.append(article);
    }
  }catch(e){box.textContent='讀取作業失敗：'+(e?.message||e)+(e?.code==='permission-denied'?'。請老師確認 Firebase Firestore 已發布指定作業的規則，，並確認作業已發布。':'')}})();
 }
