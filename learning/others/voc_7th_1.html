@@ -92,7 +92,23 @@
 .header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .assignment-list{display:grid;gap:12px}.assignment-item{border:1px solid #d8e4f5;border-radius:14px;padding:16px;background:#f8fbff}
 .assignment-item h3{margin:0 0 7px;color:#174788}.assignment-item p{margin:5px 0;color:#516581}
-.assignment-item button{margin-top:10px}.assignment-label{display:inline-block;border-radius:8px;padding:2px 8px;background:#eaf1fe;color:#2355a5;font-size:13px}
+.assignment-item button{margin-top:10px}
+.assignment-item .assignment-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.assignment-item .assignment-actions button{margin-top:0}
+.assignment-item p{margin:4px 0;line-height:1.55}
+.assignment-word-overlay{position:fixed;inset:0;z-index:99991;background:rgba(12,26,53,.65);padding:16px;display:flex;align-items:center;justify-content:center}
+.assignment-word-overlay[hidden]{display:none!important}
+.assignment-word-dialog{background:#fff;width:min(100%,540px);max-height:calc(100dvh - 28px);overflow:auto;border-radius:19px;padding:20px;box-shadow:0 20px 65px #14294755}
+.assignment-word-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.assignment-word-head h3{margin:0;font-size:19px;color:#1d467a}
+.assignment-word-card{border:1px solid #dce7f5;background:#f9fbff;border-radius:16px;text-align:center;padding:22px 12px;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.assignment-word-en{font-size:clamp(27px,6vw,42px);font-weight:850;color:#1d406f;overflow-wrap:anywhere}
+.assignment-word-ipa{font-size:18px;color:#6b7890}
+.assignment-word-zh{font-size:clamp(20px,4vw,28px);font-weight:750;color:#243e5f;overflow-wrap:anywhere}
+.assignment-word-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:15px}
+.assignment-word-nav button{min-width:86px}
+.assignment-word-close{flex-shrink:0}
+.assignment-label{display:inline-block;border-radius:8px;padding:2px 8px;background:#eaf1fe;color:#2355a5;font-size:13px}
 </style>
 <style id="schoolMemberBarStyles">
 .school-member-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:8px 0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
@@ -126,6 +142,13 @@
  <p class="hint">老師指定的單元、題型、題數及單字範圍將自動套用。不登入也能完成作業並查看成績；若要將成績保留在個人練習紀錄並計入獎勵，請先登入學校帳號。</p>
  <div id="assignmentList" class="assignment-list">讀取指定作業中…</div><button type="button" class="secondary" id="assignmentRetry" style="margin-top:12px">重新讀取指定作業</button><p id="assignmentError" class="error-text" role="alert"></p>
 </section>
+<div id="assignmentWordOverlay" class="assignment-word-overlay" hidden role="presentation">
+ <section class="assignment-word-dialog" role="dialog" aria-modal="true" aria-labelledby="assignmentWordTitle">
+  <div class="assignment-word-head"><h3 id="assignmentWordTitle">作業範圍</h3><button type="button" class="secondary assignment-word-close" id="assignmentWordClose">關閉 ✕</button></div>
+  <div class="assignment-word-card"><div class="assignment-word-en" id="assignmentWordEn"></div><div id="assignmentWordPos"></div><div class="assignment-word-ipa" id="assignmentWordIpa"></div><div class="assignment-word-zh" id="assignmentWordZh"></div><button type="button" id="assignmentWordAudio" class="secondary" aria-label="播放英文讀音">🔊</button></div>
+  <div class="assignment-word-nav"><button type="button" class="secondary" id="assignmentWordPrev">上一個</button><span id="assignmentWordCount" aria-live="polite"></span><button type="button" class="secondary" id="assignmentWordNext">下一個</button></div>
+ </section>
+</div>
 <section id="studySetup" class="panel hidden">
  <div class="study-nav"><div class="study-title">選擇背誦單元</div><button type="button" class="mastery-help-btn" data-mastery-help>精熟度</button></div>
  
@@ -1818,6 +1841,25 @@ function buildQueue(pool,n,types,randomize=true){
  }
  return cards;
 }
+// 指定作業的固定題型配額；配對題以五個單字為一組，且每組計五題。
+function buildQuotaQueue(pool,counts,randomize=true){
+ const types=['zh-en','en-zh','spell','match'].filter(t=>(counts[t]||0)>0);
+ let groups=[];
+ for(const type of types){
+  const n=counts[type];
+  if(!Number.isInteger(n)||n<1||(type==='match'&&n%5!==0))throw new Error('題型配額設定不正確，配對題須為 5 的倍數。');
+  groups.push({type,items:buildQueue(pool,n,[type],randomize)});
+ }
+ const output=[];
+ // 非打亂：依老師選擇的題型與各題型內課本順序；打亂：混合題型順序。
+ if(!randomize){for(const g of groups)output.push(...g.items);return output}
+ while(groups.some(g=>g.items.length)){
+  const available=groups.filter(g=>g.items.length);
+  const group=available[Math.floor(Math.random()*available.length)];
+  output.push(group.items.shift());
+ }
+ return output;
+}
 function questionWeight(q){return q.type==='match'?5:1}
 function questionStart(i){return queue.slice(0,i).reduce((v,q)=>v+questionWeight(q),0)}
 function quizTotal(){return queue.reduce((v,q)=>v+questionWeight(q),0)}
@@ -1873,7 +1915,7 @@ async function start(custom){
    if(timeStatus!=='open'){alert(timeStatus==='not-open'?'這份指定作業尚未到公告時間。':'這份指定作業的公告已結束，無法開始新的作答。');return}
    if(await assignmentAlreadyFinished(live)){alert('這份指定作業設定為不可重複作答，你已完成過一次。');return}
    // 必須依據最新資料決定，不沿用結果頁再試一次保存的舊設定。
-   custom={...custom,units:live.units,n:live.questionCount,types:live.types,choose:live.types.some(t=>t==='zh-en'||t==='en-zh'),spell:live.types.includes('spell'),match:live.types.includes('match'),wordIds:live.wordIds,shuffle:live.shuffle,assignmentTitle:live.title,assignmentDate:live.assignmentDate};
+   custom={...custom,units:live.units,n:live.questionCount,types:live.types,choose:live.types.some(t=>t==='zh-en'||t==='en-zh'),spell:live.types.includes('spell'),match:live.types.includes('match'),wordIds:live.wordIds,shuffle:live.shuffle,assignmentTitle:live.title,assignmentDate:live.assignmentDate,customTypeCounts:live.customTypeCounts===true,typeCounts:live.typeCounts||{}};
   }catch(e){alert('無法確認指定作業狀態，請檢查網路連線後重試。'+(e?.message||''));return}
  }
  const units=custom?.units??getUnits();let n=custom?.n??Number($('numQuestions').value);const mode=custom?.mode??selectedMode(),minutes=custom?.minutes??Number($('timedMinutes').value);let choose=custom?.choose??$('chooseType').checked,spell=custom?.spell??$('spellType').checked,match=custom?.match??$('matchType').checked;
@@ -1887,9 +1929,9 @@ async function start(custom){
  if(custom?.onlyUnmastered??$('onlyUnmastered').checked){pool=pool.filter(w=>wordState(w).level!==2);if(!pool.length){err.textContent='指定範圍內已無尚未精熟的單字，請調整範圍或取消精熟篩選。';return}}
  const distinctEn=new Set(allPool.map(w=>w.en)).size,distinctZh=new Set(allPool.map(w=>w.zh)).size;
  if(choose&&(distinctEn<4||distinctZh<4)){err.textContent='選擇題的所選單元內，至少需要四個不同英文和中文選項。';return}if(match&&matchingCandidates(pool).length<5){err.textContent='配對題的出題範圍至少需要 5 個中文、英文都不重複的單字。';return}
- config={units:[...units],mode,n,minutes,choose,spell,match,types:custom?.types||null,shuffle:custom?.shuffle!==false,assignmentId:custom?.assignmentId||null,assignmentDate:custom?.assignmentDate||null,assignmentTitle:custom?.assignmentTitle||null,onlyUnmastered:custom?.onlyUnmastered??$('onlyUnmastered').checked,scopeMode:usingCustom,wordIds:usingCustom==='custom'?[...requestedIds]:[]};let types=[];if(choose)types.push('zh-en','en-zh');if(spell)types.push('spell');if(match)types.push('match');if(custom?.types?.length)types=custom.types;
+ config={units:[...units],mode,n,minutes,choose,spell,match,types:custom?.types||null,shuffle:custom?.shuffle!==false,assignmentId:custom?.assignmentId||null,assignmentDate:custom?.assignmentDate||null,assignmentTitle:custom?.assignmentTitle||null,customTypeCounts:custom?.customTypeCounts===true,typeCounts:custom?.typeCounts||{},onlyUnmastered:custom?.onlyUnmastered??$('onlyUnmastered').checked,scopeMode:usingCustom,wordIds:usingCustom==='custom'?[...requestedIds]:[]};let types=[];if(choose)types.push('zh-en','en-zh');if(spell)types.push('spell');if(match)types.push('match');if(custom?.types?.length)types=custom.types;
  activePool=pool;activeTypes=types;
- try{queue=buildQueue(pool,mode==='timed'?60:n,types,custom?.shuffle!==false)}catch(e){err.textContent=e.message;return}
+ try{queue=custom?.assignmentId&&custom?.customTypeCounts?buildQuotaQueue(pool,custom.typeCounts||{},custom.shuffle!==false):buildQueue(pool,mode==='timed'?60:n,types,custom?.shuffle!==false)}catch(e){err.textContent=e.message;return}
  index=0;answered=false;answers=[];sessionFinished=false;clearPracticeTimers();started=Date.now();
  timedLimitSeconds=mode==='timed'?minutes*60:0;timedEndAt=mode==='timed'?started+timedLimitSeconds*1000:0;
  $('timerLabel').textContent=mode==='timed'?'剩餘時間':'練習時間';$('questionCountLabel').textContent=mode==='timed'?'已完成題數':'目前題數';$('questionSlash').classList.toggle('hidden',mode==='timed');$('totalNum').classList.toggle('hidden',mode==='timed');
@@ -2031,7 +2073,7 @@ $('retryBtn').onclick=()=>start(config);$('backBtn').onclick=()=>{$('results').c
 
 // 時間由 Firestore 設定的 ISO 時刻判定（教師輸入時採 Asia/Taipei）。
 function assignmentTimeStatus(hw){const now=Date.now(),begin=hw.announceAt?Date.parse(hw.announceAt):NaN,end=hw.announceEndAt?Date.parse(hw.announceEndAt):NaN;if(Number.isFinite(begin)&&now<begin)return 'not-open';if(Number.isFinite(end)&&now>=end)return 'closed';return 'open'}
-function assignmentDateDisplay(x){const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'未設定（舊版作業）'}
+function assignmentDateDisplay(x){if(!x)return '未設定';const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'未設定（舊版作業）'}
 function guestAssignmentKey(id){return 'lsjh-assignment-finished-'+id}
 function guestAlreadyFinished(id){try{return localStorage.getItem(guestAssignmentKey(id))==='1'}catch{return false}}
 function markGuestFinished(id){try{localStorage.setItem(guestAssignmentKey(id),'1')}catch{}}
@@ -2044,6 +2086,26 @@ async function assignmentAlreadyFinished(hw){
 // 指定作業：資料來自教師唯讀發布清單，學生不能改寫作業內容。
 let activeAssignment=null;
 const assignmentTypeLabels={'zh-en':'中文選英文','en-zh':'英文選中文','spell':'中文拼寫英文','match':'五對五配對'};
+let assignmentCardWords=[],assignmentCardIndex=0;
+function showAssignmentWordCards(hw){
+ const chosen=new Set(hw.wordIds||[]);
+ assignmentCardWords=(hw.units||[]).flatMap(u=>(UNIT_DATA[u]||[]).map((w,i)=>({...w,id:`${u}-${i}`}))).filter(w=>chosen.has(w.id));
+ if(!assignmentCardWords.length){$('assignmentError').textContent='老師尚未設定這份作業的單字範圍。';return}
+ assignmentCardIndex=0;$('assignmentWordOverlay').hidden=false;renderAssignmentWordCard();$('assignmentWordClose').focus();
+}
+function renderAssignmentWordCard(){const w=assignmentCardWords[assignmentCardIndex];if(!w)return;
+ $('assignmentWordEn').textContent=w.en;$('assignmentWordPos').textContent=w.pos||'';
+ $('assignmentWordIpa').textContent=w.ipa?'/'+w.ipa+'/':'';
+ $('assignmentWordZh').textContent=w.zh;
+ $('assignmentWordCount').textContent=`${assignmentCardIndex+1} / ${assignmentCardWords.length}`;
+}
+function closeAssignmentWordCards(){$('assignmentWordOverlay').hidden=true}
+$('assignmentWordClose').onclick=closeAssignmentWordCards;
+$('assignmentWordPrev').onclick=()=>{assignmentCardIndex=(assignmentCardIndex-1+assignmentCardWords.length)%assignmentCardWords.length;renderAssignmentWordCard()};
+$('assignmentWordNext').onclick=()=>{assignmentCardIndex=(assignmentCardIndex+1)%assignmentCardWords.length;renderAssignmentWordCard()};
+$('assignmentWordAudio').onclick=()=>{const w=assignmentCardWords[assignmentCardIndex];if(w)pronounceEnglish(w.en)};
+$('assignmentWordOverlay').addEventListener('click',e=>{if(e.target===$('assignmentWordOverlay'))closeAssignmentWordCards()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('assignmentWordOverlay').hidden)closeAssignmentWordCards()});
 function openAssignmentView(){
  clearPracticeTimers();['setup','quiz','results','studySetup','studyCards','studyList'].forEach(id=>$(id).classList.add('hidden'));
  $('assignmentPanel').classList.remove('hidden');$('openStudy').textContent='背單字';$('assignmentError').textContent='';
@@ -2059,25 +2121,28 @@ function openAssignmentView(){
    for(const item of list){
      const article=document.createElement('article');article.className='assignment-item';
      const heading=document.createElement('h3');heading.textContent=item.title||'英文指定作業';
-     const date=document.createElement('p');date.textContent='作業日期：'+item.assignmentDate;
-     const detail=document.createElement('p');detail.textContent=`Unit ${(item.units||[]).join('、')} · ${item.questionCount} 題 · ${item.shuffle?'打亂順序':'依課本順序'}`;
-     const types=document.createElement('p');types.textContent='題型：'+(item.types||[]).map(x=>assignmentTypeLabels[x]||x).join('、');
-     const range=document.createElement('p');range.textContent=`範圍：${item.wordIds?.length||0} 個指定單字`;
-     const publish=document.createElement('p');publish.textContent='公告時間：'+assignmentDateDisplay(item.announceAt);
-     const end=document.createElement('p');end.textContent='結束公告時間：'+assignmentDateDisplay(item.announceEndAt);
-     const repeat=document.createElement('p');repeat.textContent='重複作答：'+(item.allowRepeat===false?'不允許（每位學生限一次）':'允許');
-     const timeState=assignmentTimeStatus(item);
-     const button=document.createElement('button');button.type='button';button.className='primary';
-     button.textContent=timeState==='not-open'?'尚未開始公告':timeState==='closed'?'公告已結束':'開始作業';
-     button.disabled=timeState!=='open';
-     if(timeState==='open'&&item.allowRepeat===false&&(window.schoolHub?.user?finishedIds.has(item.id):guestAlreadyFinished(item.id))){button.textContent='已完成（不可重複）';button.disabled=true}
+     const detailRow=(label,value)=>{const p=document.createElement('p');p.textContent=label+'：'+value;return p};
+     const date=detailRow('日期',item.assignmentDate||'—');
+     const publish=detailRow('開始時間',assignmentDateDisplay(item.announceAt));
+     const end=detailRow('結束時間',assignmentDateDisplay(item.announceEndAt));
+     const repeat=detailRow('重複作答',item.allowRepeat===false?'否':'是');
+     const groups=[];if(item.types?.some(t=>t==='zh-en'||t==='en-zh'))groups.push('選擇題');if(item.types?.includes('spell'))groups.push('拼音題');if(item.types?.includes('match'))groups.push('配對題');
+     const types=detailRow('包含題型',groups.join('、')||'—');
+     const count=detailRow('題數',`${item.questionCount} 題`);
+     const unitIds=(item.units||[]).map(Number).sort((a,b)=>a-b);
+     const fullRange=unitIds.every(u=>UNIT_DATA[u]&&UNIT_DATA[u].every((w,i)=>(item.wordIds||[]).includes(`${u}-${i}`)));
+     const range=detailRow('範圍',unitIds.map(u=>'Unit '+u).join('、')+(fullRange?'':`（指定 ${item.wordIds?.length||0} 個單字）`));
+     const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='開始作業';
+     if(item.allowRepeat===false&&(window.schoolHub?.user?finishedIds.has(item.id):guestAlreadyFinished(item.id))){button.textContent='已完成（不可重複）';button.disabled=true}
      button.onclick=async()=>{
        activeAssignment=item;
        $('assignmentError').textContent='';
-       await start({units:item.units,n:item.questionCount,mode:'count',minutes:0,choose:item.types.some(t=>t==='zh-en'||t==='en-zh'),spell:item.types.includes('spell'),match:item.types.includes('match'),types:item.types,onlyUnmastered:false,scopeMode:'custom',wordIds:item.wordIds,shuffle:item.shuffle,assignmentId:item.id,assignmentDate:item.assignmentDate,assignmentTitle:item.title});
+       await start({units:item.units,n:item.questionCount,mode:'count',minutes:0,choose:item.types.some(t=>t==='zh-en'||t==='en-zh'),spell:item.types.includes('spell'),match:item.types.includes('match'),types:item.types,onlyUnmastered:false,scopeMode:'custom',wordIds:item.wordIds,shuffle:item.shuffle,assignmentId:item.id,assignmentDate:item.assignmentDate,assignmentTitle:item.title,customTypeCounts:item.customTypeCounts===true,typeCounts:item.typeCounts||{}});
        if($('quiz').classList.contains('hidden')){$('assignmentError').textContent=$('setupError').textContent||'無法開始這份作業。';}else{$('assignmentPanel').classList.add('hidden');}
      };
-     article.append(heading,date,publish,end,repeat,detail,types,range,button);box.append(article);
+     const actions=document.createElement('div');actions.className='assignment-actions';actions.append(button);
+     if(item.showWordBank===true){const scope=document.createElement('button');scope.type='button';scope.className='secondary';scope.textContent='作業範圍';scope.onclick=()=>showAssignmentWordCards(item);actions.append(scope)}
+     article.append(heading,date,publish,end,repeat,types,count,range,actions);box.append(article);
    }
  }catch(e){box.textContent='讀取作業失敗：'+(e?.message||e)+(e?.code==='permission-denied'?'。請老師確認 Firebase Firestore 已發布指定作業的規則，，並確認作業已發布。':'')}})();
 }

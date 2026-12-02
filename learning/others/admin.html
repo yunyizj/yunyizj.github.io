@@ -45,6 +45,12 @@
 #assignmentAdmin .hw-existing .q .toolbar button{padding:7px 12px}
 #assignmentAdmin .hw-checkbox{display:inline-flex;align-items:center;gap:7px;margin:3px 0}
 #assignmentAdmin .hw-checkbox input{accent-color:#2866df}
+#assignmentAdmin .hw-type-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+#assignmentAdmin .hw-type-count{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #dfe8f4;border-radius:10px;padding:9px 12px;background:#fff}
+#assignmentAdmin .hw-type-count input{width:95px;min-width:75px;padding:8px;border:1px solid #c9d7e9;border-radius:8px}
+#assignmentAdmin .hw-type-count[hidden],#assignmentAdmin .hw-type-counts[hidden]{display:none!important}
+#assignmentAdmin .hw-quota-note{font-size:13px;color:#506b8a;margin-top:8px}
+@media(max-width:600px){#assignmentAdmin .hw-type-counts{grid-template-columns:1fr}}
 @media(max-width:700px){#assignmentAdmin .hw-fields,#assignmentAdmin .hw-fields[style]{grid-template-columns:1fr!important}#assignmentAdmin .hw-check-grid,#assignmentAdmin .hw-types{grid-template-columns:1fr 1fr}#assignmentAdmin .hw-body{padding:0 13px 15px}#assignmentAdmin .hw-summary{padding:15px}}
 @media(max-width:430px){#assignmentAdmin .hw-check-grid,#assignmentAdmin .hw-types{grid-template-columns:1fr}#assignmentAdmin .hw-word-grid{grid-template-columns:1fr}}
 </style></head><body><main>
@@ -74,11 +80,20 @@
   <label class="hw-check"><input type="checkbox" value="en-zh" checked><strong>英文選中文</strong></label>
   <label class="hw-check"><input type="checkbox" value="spell"><strong>中文拼寫英文</strong></label>
   <label class="hw-check"><input type="checkbox" value="match"><strong>五對五配對</strong></label>
- </div></div>
+ </div>
+ <label class="hw-checkbox" style="margin-top:14px"><input id="hwCustomCounts" type="checkbox"><strong>客製化各題型題數</strong></label>
+ <div id="hwTypeCounts" class="hw-type-counts" hidden>
+  <label class="hw-type-count" data-type="zh-en">中文選英文 <input type="number" min="0" max="500" step="1" value="0" data-quota="zh-en"></label>
+  <label class="hw-type-count" data-type="en-zh">英文選中文 <input type="number" min="0" max="500" step="1" value="0" data-quota="en-zh"></label>
+  <label class="hw-type-count" data-type="spell">中文拼寫英文 <input type="number" min="0" max="500" step="1" value="0" data-quota="spell"></label>
+  <label class="hw-type-count" data-type="match">五對五配對 <input type="number" min="0" max="500" step="5" value="0" data-quota="match"></label>
+ </div><p id="hwQuotaNote" class="hw-quota-note">不客製化時，系統依勾選的題型安排總題數。</p>
+ </div>
  <div class="hw-section"><h3>選擇單字範圍</h3>
   <div class="hw-tools"><button type="button" id="hwSelectAll">全部選取</button><button type="button" id="hwClearWords">全部清除</button><span id="hwWordCount" class="pill">已選 0 個單字</span></div>
   <div id="hwWords" class="hw-word-groups"></div>
  </div>
+ <div class="hw-section"><label class="hw-checkbox"><input id="hwShowBank" type="checkbox"><strong>顯示作業題庫（學生可查看「作業範圍」單字卡）</strong></label></div>
  <div class="hw-section"><label class="hw-checkbox"><input id="hwShuffle" type="checkbox" checked> <strong>打亂出題順序</strong></label><p class="hint" style="margin:3px 0">未勾選則依課本單字順序出題。</p></div>
  <div class="toolbar"><button class="primary" type="button" id="hwPublish">發布指定作業</button><button type="button" id="hwReset">清空編輯，新增作業</button></div>
  <p id="hwStatus" class="hint" role="status"></p>
@@ -164,16 +179,43 @@ function drawHwWords(){
 function hwCountWords(){$('hwWordCount').textContent=`已選 ${$('hwWords').querySelectorAll('input:checked').length} 個單字`}
 $('hwUnits').onchange=drawHwWords;$('hwWords').onchange=hwCountWords;
 $('hwSelectAll').onclick=()=>{$('hwWords').querySelectorAll('input').forEach(x=>x.checked=true);hwCountWords()};$('hwClearWords').onclick=()=>{$('hwWords').querySelectorAll('input').forEach(x=>x.checked=false);hwCountWords()};
-function resetHw(){editingHwId=null;$('hwTitle').value='英文指定作業';$('hwDate').value=taipeiToday();$('hwStartAt').value=taipeiInputDate();$('hwEndAt').value=taipeiInputDate(7*24*60);$('hwCount').value='10';$('hwShuffle').checked=true;$('hwAllowRepeat').checked=true;$('hwStartAt').value=taipeiInputDate();$('hwEndAt').value=taipeiInputDate(7*24*60);$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=false);$('hwTypes').querySelectorAll('input').forEach((x,i)=>x.checked=i<2);drawHwWords();$('hwPublish').textContent='發布指定作業';$('hwStatus').textContent=''}
-$('hwReset').onclick=resetHw;
+function syncHwQuotas(){
+ const custom=$('hwCustomCounts').checked;$('hwTypeCounts').hidden=!custom;
+ const selected=new Set([...$('hwTypes').querySelectorAll('input:checked')].map(e=>e.value));
+ $('hwTypeCounts').querySelectorAll('[data-type]').forEach(row=>{
+  const active=selected.has(row.dataset.type);row.hidden=!active;
+  const inp=row.querySelector('input');inp.disabled=!active||!custom;
+  if(!active)inp.value='0';
+ });
+ updateHwQuotaNote();
+}
+function updateHwQuotaNote(){
+ if(!$('hwCustomCounts').checked){$('hwQuotaNote').textContent='不客製化時，系統依勾選的題型安排總題數。';return}
+ const total=[...document.querySelectorAll('#hwTypeCounts input:not(:disabled)')].reduce((n,e)=>n+(Number(e.value)||0),0);
+ const required=Number($('hwCount').value)||0;
+ $('hwQuotaNote').textContent=`各題型合計 ${total} 題／總題數 ${required} 題${total===required?' ✓':'（必須相等）'}`;
+}
+$('hwTypes').addEventListener('change',syncHwQuotas);
+$('hwCustomCounts').addEventListener('change',syncHwQuotas);
+$('hwCount').addEventListener('input',updateHwQuotaNote);
+$('hwTypeCounts').addEventListener('input',updateHwQuotaNote);
+function resetHw(){editingHwId=null;$('hwTitle').value='英文指定作業';$('hwDate').value=taipeiToday();$('hwStartAt').value=taipeiInputDate();$('hwEndAt').value=taipeiInputDate(7*24*60);$('hwCount').value='10';$('hwShuffle').checked=true;$('hwAllowRepeat').checked=true;$('hwShowBank').checked=false;$('hwCustomCounts').checked=false;document.querySelectorAll('#hwTypeCounts input').forEach(e=>e.value='0');$('hwStartAt').value=taipeiInputDate();$('hwEndAt').value=taipeiInputDate(7*24*60);$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=false);$('hwTypes').querySelectorAll('input').forEach((x,i)=>x.checked=i<2);drawHwWords();syncHwQuotas();$('hwPublish').textContent='發布指定作業';$('hwStatus').textContent=''}
+$('hwReset').onclick=resetHw;syncHwQuotas();
 $('hwRefresh').onclick=loadHw;
 async function loadHw(){if(!state.user)return;$('hwExisting').textContent='正在讀取作業…';try{const snap=await getDocs(collection(db,'englishAssignments'));hwDocs=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.assignmentDate||'').localeCompare(a.assignmentDate||''));renderHw()}catch(e){$('hwExisting').textContent='讀取作業失敗：'+e.message+'。請確認 Firebase 的 firestore.rules 已發布，且使用管理員 Google 帳號登入。'}}
-function renderHw(){const box=$('hwExisting');box.replaceChildren();if(!hwDocs.length){box.textContent='尚無指定作業';return}for(const hw of hwDocs){const row=document.createElement('div');row.className='q';const name=document.createElement('strong');name.textContent=`${hw.title} · ${hw.assignmentDate} · ${hw.questionCount} 題 · ${hw.allowRepeat===false?'不可重複':'可重複'} · ${hw.announceAt?'公告：'+new Date(hw.announceAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'未設定公告時間'} · ${hw.published?'已發布':'未發布（可刪除）'}`;const actions=document.createElement('div');actions.className='toolbar';const edit=document.createElement('button');edit.textContent='編輯';edit.onclick=()=>{editingHwId=hw.id;$('hwTitle').value=hw.title;$('hwDate').value=hw.assignmentDate;$('hwCount').value=hw.questionCount;$('hwShuffle').checked=hw.shuffle!==false;$('hwAllowRepeat').checked=hw.allowRepeat!==false;$('hwStartAt').value=isoToTaipeiInput(hw.announceAt)||taipeiInputDate();$('hwEndAt').value=isoToTaipeiInput(hw.announceEndAt)||taipeiInputDate(7*24*60);$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=hw.units.includes(+x.value));drawHwWords();const ids=new Set(hw.wordIds);$('hwWords').querySelectorAll('input').forEach(x=>x.checked=ids.has(x.value));hwCountWords();$('hwTypes').querySelectorAll('input').forEach(x=>x.checked=hw.types.includes(x.value));$('hwPublish').textContent='儲存作業設定';$('hwStatus').textContent='目前正在編輯：'+hw.title;$('assignmentAdmin').open=true;$('assignmentAdmin').scrollIntoView({behavior:'smooth',block:'start'})};const remove=document.createElement('button');remove.textContent='刪除';remove.type='button';remove.title='刪除後學生無法再開始作答，但已完成的成績紀錄會保留';remove.onclick=async()=>{if(!confirm('確定刪除「'+hw.title+'」？\n\n刪除後學生無法再次作答這份作業，也無法從作業清單恢復。\n學生已完成的測驗紀錄、獎牌與教師後台成績均會保留。'))return;remove.disabled=true;try{await deleteDoc(doc(db,'englishAssignments',hw.id));if(editingHwId===hw.id)resetHw();await loadHw()}catch(e){alert('刪除失敗：'+e.message);remove.disabled=false}};actions.append(edit,remove);row.append(name,actions);box.append(row)}}
+function renderHw(){const box=$('hwExisting');box.replaceChildren();if(!hwDocs.length){box.textContent='尚無指定作業';return}for(const hw of hwDocs){const row=document.createElement('div');row.className='q';const name=document.createElement('strong');name.textContent=`${hw.title} · ${hw.assignmentDate} · ${hw.questionCount} 題 · ${hw.allowRepeat===false?'不可重複':'可重複'} · ${hw.announceAt?'公告：'+new Date(hw.announceAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'未設定公告時間'} · ${hw.published?'已發布':'未發布（可刪除）'}`;const actions=document.createElement('div');actions.className='toolbar';const edit=document.createElement('button');edit.textContent='編輯';edit.onclick=()=>{editingHwId=hw.id;$('hwTitle').value=hw.title;$('hwDate').value=hw.assignmentDate;$('hwCount').value=hw.questionCount;$('hwShuffle').checked=hw.shuffle!==false;$('hwAllowRepeat').checked=hw.allowRepeat!==false;$('hwShowBank').checked=hw.showWordBank===true;$('hwCustomCounts').checked=hw.customTypeCounts===true;$('hwStartAt').value=isoToTaipeiInput(hw.announceAt)||taipeiInputDate();$('hwEndAt').value=isoToTaipeiInput(hw.announceEndAt)||taipeiInputDate(7*24*60);$('hwUnits').querySelectorAll('input').forEach(x=>x.checked=hw.units.includes(+x.value));drawHwWords();const ids=new Set(hw.wordIds);$('hwWords').querySelectorAll('input').forEach(x=>x.checked=ids.has(x.value));hwCountWords();$('hwTypes').querySelectorAll('input').forEach(x=>x.checked=hw.types.includes(x.value));syncHwQuotas();document.querySelectorAll('#hwTypeCounts input').forEach(x=>x.value=hw.typeCounts?.[x.dataset.quota]??0);updateHwQuotaNote();$('hwPublish').textContent='儲存作業設定';$('hwStatus').textContent='目前正在編輯：'+hw.title;$('assignmentAdmin').open=true;$('assignmentAdmin').scrollIntoView({behavior:'smooth',block:'start'})};const remove=document.createElement('button');remove.textContent='刪除';remove.type='button';remove.title='刪除後學生無法再開始作答，但已完成的成績紀錄會保留';remove.onclick=async()=>{if(!confirm('確定刪除「'+hw.title+'」？\n\n刪除後學生無法再次作答這份作業，也無法從作業清單恢復。\n學生已完成的測驗紀錄、獎牌與教師後台成績均會保留。'))return;remove.disabled=true;try{await deleteDoc(doc(db,'englishAssignments',hw.id));if(editingHwId===hw.id)resetHw();await loadHw()}catch(e){alert('刪除失敗：'+e.message);remove.disabled=false}};actions.append(edit,remove);row.append(name,actions);box.append(row)}}
 $('hwPublish').onclick=async()=>{const units=hwSelectedUnits(),wordIds=[...$('hwWords').querySelectorAll('input:checked')].map(x=>x.value),types=[...$('hwTypes').querySelectorAll('input:checked')].map(x=>x.value),count=Number($('hwCount').value),date=$('hwDate').value,title=$('hwTitle').value.trim();const status=$('hwStatus');
  if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!units.length||!wordIds.length||!types.length||!Number.isInteger(count)||count<1||count>500){status.textContent='請填妥作業名稱、日期、題數、單元、題型和至少一個單字。';return}
+ const customTypeCounts=$('hwCustomCounts').checked;
+ const typeCounts={};
+ if(customTypeCounts){
+  for(const type of types){const el=document.querySelector(`#hwTypeCounts input[data-quota="${type}"]`);const n=Number(el?.value);if(!Number.isInteger(n)||n<1||n>500){status.textContent='各勾選題型都必須設定至少 1 題。';return}typeCounts[type]=n}
+  if(types.includes('match')&&typeCounts.match%5!==0){status.textContent='配對題題數必須為 5 的倍數。';return}
+  if(Object.values(typeCounts).reduce((a,b)=>a+b,0)!==count){status.textContent='各題型的題數加總必須等於總題數。';return}
+ }
  if(types.includes('match')&&(wordIds.length<5|| (types.length===1&&count%5!==0)||count<5)){status.textContent='配對題需要至少 5 個單字；只選配對時題數必須是 5 的倍數。';return}
  const selectedWords=wordIds.map(id=>{const [u,i]=id.split('-').map(Number);return unitWords[u][i]});if(types.includes('match')&&(new Set(selectedWords.map(w=>w.zh)).size<5||new Set(selectedWords.map(w=>w.en)).size<5)){status.textContent='配對題需至少 5 個中英文都不重複的單字。';return}
  let announceAt,announceEndAt;
  try{announceAt=taipeiToISO($('hwStartAt').value);announceEndAt=taipeiToISO($('hwEndAt').value);if(new Date(announceAt)>=new Date(announceEndAt))throw new Error('結束公告時間必須晚於公告時間')}catch(e){status.textContent=e.message;return}
- const payload={title,assignmentDate:date,questionCount:count,units,types,wordIds,shuffle:$('hwShuffle').checked,announceAt,announceEndAt,allowRepeat:$('hwAllowRepeat').checked,published:true,updatedAt:serverTimestamp()};$('hwPublish').disabled=true;status.textContent='正在儲存…';try{if(editingHwId)await updateDoc(doc(db,'englishAssignments',editingHwId),payload);else await addDoc(collection(db,'englishAssignments'),{...payload,createdAt:serverTimestamp()});status.textContent='指定作業已成功發布！';editingHwId=null;await loadHw();$('hwPublish').textContent='發布指定作業'}catch(e){status.textContent='儲存失敗：'+e.message+(e.code==='permission-denied'?'。請在 Firebase Console 發布更新包內的 Firestore 規則。':'')}finally{$('hwPublish').disabled=false}};
+ const payload={title,assignmentDate:date,questionCount:count,units,types,wordIds,shuffle:$('hwShuffle').checked,announceAt,announceEndAt,allowRepeat:$('hwAllowRepeat').checked,showWordBank:$('hwShowBank').checked,customTypeCounts,typeCounts:customTypeCounts?typeCounts:{},published:true,updatedAt:serverTimestamp()};$('hwPublish').disabled=true;status.textContent='正在儲存…';try{if(editingHwId)await updateDoc(doc(db,'englishAssignments',editingHwId),payload);else await addDoc(collection(db,'englishAssignments'),{...payload,createdAt:serverTimestamp()});status.textContent='指定作業已成功發布！';editingHwId=null;await loadHw();$('hwPublish').textContent='發布指定作業'}catch(e){status.textContent='儲存失敗：'+e.message+(e.code==='permission-denied'?'。請在 Firebase Console 發布更新包內的 Firestore 規則。':'')}finally{$('hwPublish').disabled=false}};
 </script></main></body></html>
