@@ -1,7 +1,7 @@
 import {firebaseConfig} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getFirestore,collection,doc,setDoc,addDoc,getDocs,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {getFirestore,collection,doc,setDoc,addDoc,getDocs,getDoc,query,where,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const EXPECTED_DOMAIN='@lsjh.tp.edu.tw';
 const configured=Object.values(firebaseConfig).every(v=>typeof v==='string'&&!v.includes('請填入')&&v.trim());
 let auth=null,db=null,currentUser=null,authResolved;
@@ -175,13 +175,14 @@ function mountNav(){if(!subject)return;
 mountNav();
 async function listAssignments(){
  await authReady;
- if(!currentUser)throw new Error('請先登入學校帳號');
- const snap=await getDocs(collection(db,'englishAssignments'));
+ if(!configured||!db)throw new Error('Firebase 尚未設定完成，無法讀取指定作業');
+ // 公開的作業清單僅查已發布文件，以通過 Firestore 訪客讀取規則。
+ const snap=await getDocs(query(collection(db,'englishAssignments'),where('published','==',true)));
  return snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.published===true).sort((x,y)=>(y.assignmentDate||'').localeCompare(x.assignmentDate||''));
 }
 async function getAssignment(assignmentId){
  await authReady;
- if(!currentUser)throw new Error('請先登入學校帳號');
+ if(!configured||!db)throw new Error('Firebase 尚未設定完成，無法讀取指定作業');
  if(typeof assignmentId!=='string'||!assignmentId)throw new Error('指定作業編號無效');
  const snap=await getDoc(doc(db,'englishAssignments',assignmentId));
  return snap.exists()&&snap.data().published===true?{...snap.data(),id:snap.id}:null;
