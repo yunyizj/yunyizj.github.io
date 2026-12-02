@@ -2052,22 +2052,64 @@ $('beginStudy').onclick=async()=>{await Promise.race([refreshMastery(true),new P
 // Google 翻譯原站可聽正式網頁的發音；站內語音由裝置 Web Speech API 直接播放，
 // 不使用未公開的 Google Translate TTS 網址，避免跨域、驗證碼及日後停止運作。
 const AUDIO_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 5a9 9 0 0 1 0 14"/></svg>';
+// iPad / iOS Safari: retain the utterance until speech ends; avoid cancel()
+// immediately before a new speak(), which can silently stall WebKit speech.
+let activeSpeech=null;
+let speechSequence=0;
+let cachedEnglishVoices=[];
+function loadEnglishVoices(){
+ if(!('speechSynthesis' in window))return;
+ try{cachedEnglishVoices=window.speechSynthesis.getVoices().filter(v=>/^en(?:[-_]|$)/i.test(v.lang));}catch(e){}
+}
+if('speechSynthesis' in window){
+ loadEnglishVoices();
+ if(typeof window.speechSynthesis.addEventListener==='function')window.speechSynthesis.addEventListener('voiceschanged',loadEnglishVoices);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadEnglishVoices()});
+}
 function pronounceEnglish(word){
+ const status=document.getElementById('studyAudioStatus');
+ const announce=message=>{if(status)status.textContent=message};
  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
-  const status=document.getElementById('studyAudioStatus');if(status)status.textContent='此瀏覽器不支援語音播放。';return;
+  announce('此瀏覽器不支援英文語音播放。');return;
  }
  const synth=window.speechSynthesis;
+ const sequence=++speechSequence;
+ const utterance=new SpeechSynthesisUtterance(String(word||''));
+ utterance.lang='en-US';utterance.rate=.88;utterance.pitch=1;utterance.volume=1;
+ loadEnglishVoices();
+ const voice=cachedEnglishVoices.find(v=>/^en[-_]US/i.test(v.lang)&&v.localService)
+  ||cachedEnglishVoices.find(v=>/^en[-_]US/i.test(v.lang))
+  ||cachedEnglishVoices.find(v=>v.localService)
+  ||cachedEnglishVoices[0];
+ if(voice)utterance.voice=voice;
+ activeSpeech=utterance; // keep a strong reference on iOS until finished
+ announce('');
+ utterance.onstart=()=>{if(sequence===speechSequence)announce('')};
+ utterance.onend=()=>{if(sequence===speechSequence)activeSpeech=null};
+ utterance.onerror=event=>{
+  if(sequence!==speechSequence)return;
+  activeSpeech=null;
+  if(event.error!=='canceled'&&event.error!=='interrupted')
+   announce('無法播放，請確認平板音量及英文語音設定。');
+ };
+ const start=()=>{
+  if(sequence!==speechSequence)return;
+  try{
+   synth.speak(utterance);
+   // Some iPadOS versions retain a paused synthesizer after tab switching.
+   if(synth.paused)synth.resume();
+  }catch(e){activeSpeech=null;announce('無法播放，請檢查平板的語音設定。')}
+ };
  try{
-  synth.cancel();
-  const utterance=new SpeechSynthesisUtterance(word);
-  utterance.lang='en-US';utterance.rate=.86;utterance.pitch=1;
-  const voices=synth.getVoices();
-  const english=voices.find(v=>/^en[-_]US/i.test(v.lang)&&v.localService)||voices.find(v=>/^en[-_]US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
-  if(english)utterance.voice=english;
-  const status=document.getElementById('studyAudioStatus');if(status)status.textContent='';
-  utterance.onerror=()=>{if(status)status.textContent='無法播放讀音，請檢查裝置語音設定。'};
-  synth.speak(utterance);
- }catch(error){const status=document.getElementById('studyAudioStatus');if(status)status.textContent='無法播放讀音，請檢查裝置語音設定。'}
+  if(synth.speaking||synth.pending){
+   synth.cancel();
+   // Let WebKit finish cancellation before starting the replacement.
+   setTimeout(start,90);
+  }else{
+   // Keep speak() inside the user's tap handler to satisfy iOS user activation.
+   start();
+  }
+ }catch(e){activeSpeech=null;announce('無法播放，請檢查平板的語音設定。')}
 }
 $('studyPlayAudio').onclick=()=>{const w=studyWords[studyIndex];if(w)pronounceEnglish(w.en)};
 
@@ -2098,6 +2140,6 @@ $('openStudyList').onclick=()=>{renderStudyList();showStudyView('studyList')};
 $('studyListBack').onclick=()=>showStudyView('studyCards');$('studyListSelectUnit').onclick=()=>showStudyView('studySetup');$('listOnlyUnmastered').onchange=renderStudyList;
 updateStudyCount();
 </script>
-<script type="module" src="./school-hub.js"></script>
+<script type="module" src="./school-hub.js?v=award-20261202b"></script>
 </body>
 </html>

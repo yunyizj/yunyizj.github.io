@@ -86,22 +86,69 @@ function openModal(title){const overlay=makeEl('div',undefined,'sh-overlay'),mod
 // 可重用：其他新練習網站可呼叫 schoolHub.showAwardCelebration([{type:'daily',subject:'new-subject'}])。
 // 只顯示傳入的獎勵，不自行授予；授予條件仍由後端紀錄計算。
 function showAwardCelebration(awardEvents=[],fallbackSubject=null){
- if(!Array.isArray(awardEvents)||!awardEvents.length)return;
+ if(!Array.isArray(awardEvents)||awardEvents.length===0)return;
  const awardList=awardEvents.map(a=>({event:a,definition:badgeDefs.find(b=>b.key===a.type)})).filter(x=>x.definition);
- if(!awardList.length)return;
- document.querySelectorAll('.sh-award-overlay').forEach(el=>el.remove());
- const overlay=makeEl('div',undefined,'sh-overlay sh-award-overlay');overlay.setAttribute('role','presentation');
- const modal=makeEl('div',undefined,'sh-award-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','恭喜獲得獎牌');
- const content=makeEl('div',undefined,'sh-award-content');content.append(makeEl('div','🎉','sh-award-symbol'),makeEl('div','恭喜獲得獎牌！','sh-award-heading'));
- content.append(makeEl('div',`本次獲得 ${awardList.length} 枚獎牌`,'sh-award-sub'));
- const items=makeEl('div',undefined,'sh-award-items');for(const {event,definition} of awardList){
-  const item=makeEl('div',undefined,'sh-award-item');const label=makeEl('div');label.append(makeEl('strong',definition.name),makeEl('small',names[event.subject||fallbackSubject]||event.subject||'學習練習'));item.append(makeEl('span',definition.symbol,'sh-award-symbol'),label);items.append(item)
- }content.append(items);const close=makeEl('button','太棒了！','sh-award-done');content.append(close);modal.append(content);
- const colors=['#f2ba39','#2c79ed','#e77c8e','#57bd95','#8c79e9'];for(let i=0;i<45;i++){
-  const conf=makeEl('span',undefined,'sh-confetti');conf.style.setProperty('--x',`${(i*47.13)%100}%`);conf.style.setProperty('--c',colors[i%colors.length]);conf.style.setProperty('--w',`${5+i%5}px`);conf.style.setProperty('--h',`${8+i%7}px`);conf.style.setProperty('--dur',`${1.7+(i%7)*0.17}s`);conf.style.setProperty('--delay',`${(i%9)*0.07}s`);conf.style.setProperty('--drift',`${(i%2?1:-1)*(18+i%55)}px`);modal.append(conf)
+ if(awardList.length===0)return;
+ // 使用 Shadow DOM 隔離學習頁面與恭喜視窗的 CSS，避免字型、按鈕、動畫和排版互相干擾。
+ document.getElementById('school-award-celebration')?.remove();
+ const host=document.createElement('div');host.id='school-award-celebration';
+ host.style.cssText='position:fixed;inset:0;z-index:2147483000;display:block;margin:0;padding:0;';
+ const shadow=host.attachShadow({mode:'open'});
+ const css=document.createElement('style');css.textContent=`
+ :host{all:initial;position:fixed;inset:0;z-index:2147483000;display:block;font-family:system-ui,-apple-system,'Microsoft JhengHei',sans-serif;color:#21395b}
+ *{box-sizing:border-box}
+ .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(8,24,54,.68);overflow-y:auto;overscroll-behavior:contain}
+ .dialog{position:relative;isolation:isolate;width:100%;max-width:440px;max-height:min(88dvh,650px);margin:auto;overflow:hidden;background:linear-gradient(160deg,#fff6d9 0%,#fff 48%,#eef4ff 100%);border:1px solid #f4dfb6;border-radius:24px;box-shadow:0 22px 70px rgba(3,24,59,.37);text-align:center;padding:24px clamp(16px,5vw,26px);}
+ .content{position:relative;z-index:2;max-height:calc(88dvh - 48px);overflow-y:auto;scrollbar-width:thin}
+ .emoji{font-size:42px;line-height:1.3;margin:0 0 4px}
+ h2{font-family:inherit;font-weight:850;color:#193d78;font-size:clamp(22px,5vw,27px);line-height:1.3;margin:4px 0 6px}
+ .sub{font-size:15px;color:#566985;margin:0 0 16px}
+ .items{display:grid;gap:10px;margin:14px 0 19px}
+ .item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e7e8eb;border-radius:15px;padding:12px 14px;box-shadow:0 3px 9px rgba(35,62,105,.06);text-align:left}
+ .icon{display:block;flex:0 0 46px;font-size:33px;line-height:1.2;text-align:center}
+ .desc{min-width:0;flex:1;overflow-wrap:anywhere}
+ .desc strong{display:block;font-family:inherit;font-size:17px;line-height:1.4;color:#1d386d;font-weight:750}
+ .desc small{display:block;font-family:inherit;font-size:13px;color:#687894;margin-top:2px}
+ .ok{appearance:none;-webkit-appearance:none;display:block;width:100%;max-width:250px;margin:4px auto 0;padding:13px 20px;border:none;border-radius:13px;background:#2568de;color:#fff;font:750 17px/1.4 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation}
+ .ok:focus-visible{outline:3px solid #ffbb2d;outline-offset:3px}
+ .confetti{position:absolute;z-index:1;pointer-events:none;top:-16px;left:var(--x);width:var(--w);height:var(--h);border-radius:2px;background:var(--color);opacity:0;animation:fall var(--duration) var(--delay) linear forwards}
+ @keyframes fall{0%{transform:translate3d(0,-20px,0) rotate(0deg);opacity:1}90%{opacity:1}100%{transform:translate3d(var(--drift),650px,0) rotate(580deg);opacity:0}}
+ @media(max-width:360px){.dialog{padding:18px 12px;border-radius:18px}.item{padding:10px}.icon{flex-basis:39px}.emoji{font-size:35px}}
+ @media(prefers-reduced-motion:reduce){.confetti{animation:none;display:none}}
+ `;
+ const overlay=document.createElement('div');overlay.className='overlay';
+ const dialog=document.createElement('section');dialog.className='dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','school-award-title');
+ const content=document.createElement('div');content.className='content';
+ const emoji=document.createElement('div');emoji.className='emoji';emoji.textContent='🎉 🏅 🎊';content.append(emoji);
+ const heading=document.createElement('h2');heading.id='school-award-title';heading.textContent='恭喜獲得獎牌！';content.append(heading);
+ const subtitle=document.createElement('p');subtitle.className='sub';subtitle.textContent=`本次獲得 ${awardList.length} 枚獎牌`;content.append(subtitle);
+ const items=document.createElement('div');items.className='items';
+ for(const {event,definition} of awardList){
+  const item=document.createElement('div');item.className='item';
+  const icon=document.createElement('span');icon.className='icon';icon.textContent=definition.symbol;
+  const desc=document.createElement('div');desc.className='desc';
+  const strong=document.createElement('strong');strong.textContent=definition.name;
+  const small=document.createElement('small');small.textContent=names[event.subject||fallbackSubject]||event.subject||'學習練習';
+  desc.append(strong,small);item.append(icon,desc);items.append(item);
  }
- overlay.append(modal);document.body.append(overlay);
- const oldFocus=document.activeElement;function dismiss(){overlay.remove();document.removeEventListener('keydown',onKey);oldFocus?.focus?.({preventScroll:true})}function onKey(e){if(e.key==='Escape'){e.preventDefault();dismiss()}}
+ content.append(items);
+ const close=document.createElement('button');close.className='ok';close.type='button';close.textContent='太棒了！';content.append(close);
+ dialog.append(content);
+ const colors=['#f0b83a','#397eef','#e6788a','#52bda0','#9071d9'];
+ for(let i=0;i<32;i++){
+  const piece=document.createElement('i');piece.className='confetti';
+  piece.style.setProperty('--x',`${(i*37.27)%100}%`);
+  piece.style.setProperty('--color',colors[i%colors.length]);
+  piece.style.setProperty('--w',`${5+i%4}px`);piece.style.setProperty('--h',`${8+i%5}px`);
+  piece.style.setProperty('--duration',`${1.7+(i%6)*.17}s`);
+  piece.style.setProperty('--delay',`${(i%8)*.08}s`);
+  piece.style.setProperty('--drift',`${(i%2?1:-1)*(20+i%45)}px`);
+  dialog.append(piece);
+ }
+ overlay.append(dialog);shadow.append(css,overlay);document.body.append(host);
+ const previouslyFocused=document.activeElement;
+ function dismiss(){host.remove();document.removeEventListener('keydown',onKey);try{previouslyFocused?.focus?.({preventScroll:true})}catch(e){}}
+ function onKey(e){if(e.key==='Escape'){e.preventDefault();dismiss()}}
  close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss()});document.addEventListener('keydown',onKey);close.focus({preventScroll:true});
 }
 function showSaveError(msg){const p=makeEl('div','雲端紀錄儲存失敗：'+msg,'sh-alert');document.querySelector('#results')?.prepend(p)}
