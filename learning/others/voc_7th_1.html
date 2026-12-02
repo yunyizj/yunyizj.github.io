@@ -1864,7 +1864,14 @@ document.querySelectorAll('[data-mastery-help]').forEach(btn=>btn.addEventListen
 let masteryFetch=null;
 async function refreshMastery(force=false){if(masteryFetch&&!force)return masteryFetch;masteryFetch=(async()=>{try{await Promise.race([window.schoolHubReady,new Promise(resolve=>setTimeout(resolve,1000))]);const states=await window.schoolHub?.getEnglishMastery(UNIT_DATA);if(states){masteryStates=states;updateUnitMasteryBars()} }catch(e){console.warn('精熟度讀取失敗',e)}return masteryStates})();return masteryFetch}
 function masteryOverview(target,words){const counts=[0,0,0];words.forEach(w=>counts[wordState(w).level||0]++);$(target).innerHTML=counts.map((n,i)=>`<div><span>${masteryNames[i]}</span><strong>${n}</strong></div>`).join('')}
-async function start(custom){const units=custom?.units??getUnits();let n=custom?.n??Number($('numQuestions').value);const mode=custom?.mode??selectedMode(),minutes=custom?.minutes??Number($('timedMinutes').value);let choose=custom?.choose??$('chooseType').checked,spell=custom?.spell??$('spellType').checked,match=custom?.match??$('matchType').checked;
+async function start(custom){
+ // 每次開始（含結果頁「再試一次」）均驗證作業仍存在且可作答。
+ if(custom?.assignmentId){
+  try{const live=await window.schoolHub?.getAssignment?.(custom.assignmentId);
+   if(!live){alert('這份指定作業已被老師刪除或停止發布，無法再次作答。已完成的練習紀錄仍會保留。');return}
+  }catch(e){alert('無法確認指定作業狀態，請檢查網路連線後重試。'+(e?.message||''));return}
+ }
+ const units=custom?.units??getUnits();let n=custom?.n??Number($('numQuestions').value);const mode=custom?.mode??selectedMode(),minutes=custom?.minutes??Number($('timedMinutes').value);let choose=custom?.choose??$('chooseType').checked,spell=custom?.spell??$('spellType').checked,match=custom?.match??$('matchType').checked;
  const err=$('setupError');err.textContent='';if(!units.length){err.textContent='請至少選擇一個單元。';return}if(mode==='count'&&(!Number.isInteger(n)||n<1||n>500)){err.textContent='題數請輸入 1 至 500 的整數。';return}if(mode==='timed'&&(!Number.isInteger(minutes)||minutes<1||minutes>120)){err.textContent='請輸入 1 至 120 分鐘的整數。';return}if(!choose&&!spell&&!match){err.textContent='請至少勾選一種題型。';return}if(mode==='count'&&match&&n<5){err.textContent='五對五配對需要至少 5 題，請增加題數。';return}if(mode==='count'&&match&&!choose&&!spell&&n%5){err.textContent='只練配對題時，題數須為 5 的倍數（例如 5、10、15）。';return}
  selected=units;await Promise.race([refreshMastery(true),new Promise(resolve=>setTimeout(resolve,1200))]);
  const allPool=getPool();
@@ -2037,7 +2044,7 @@ function openAssignmentView(){
      const detail=document.createElement('p');detail.textContent=`Unit ${(item.units||[]).join('、')} · ${item.questionCount} 題 · ${item.shuffle?'打亂順序':'依課本順序'}`;
      const types=document.createElement('p');types.textContent='題型：'+(item.types||[]).map(x=>assignmentTypeLabels[x]||x).join('、');
      const range=document.createElement('p');range.textContent=`範圍：${item.wordIds?.length||0} 個指定單字`;
-     const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='開始這份作業';
+     const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='開始作業（可重複作答）';
      button.onclick=async()=>{
        activeAssignment=item;
        $('assignmentError').textContent='';

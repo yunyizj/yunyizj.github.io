@@ -1,7 +1,7 @@
 import {firebaseConfig} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getFirestore,collection,doc,setDoc,addDoc,getDocs,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {getFirestore,collection,doc,setDoc,addDoc,getDocs,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const EXPECTED_DOMAIN='@lsjh.tp.edu.tw';
 const configured=Object.values(firebaseConfig).every(v=>typeof v==='string'&&!v.includes('請填入')&&v.trim());
 let auth=null,db=null,currentUser=null,authResolved;
@@ -179,5 +179,12 @@ async function listAssignments(){
  const snap=await getDocs(collection(db,'englishAssignments'));
  return snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.published===true).sort((x,y)=>(y.assignmentDate||'').localeCompare(x.assignmentDate||''));
 }
-window.schoolHub={listAssignments,registerSubject,saveSession,showAwardCelebration,showSaveError,showDashboard,login,logout,getDashboard,getEnglishMastery,onChange,get user(){return currentUser},configured,formatTime,badgeDefs,names};window.schoolHubReady=authReady;
+async function getAssignment(assignmentId){
+ await authReady;
+ if(!currentUser)throw new Error('請先登入學校帳號');
+ if(typeof assignmentId!=='string'||!assignmentId)throw new Error('指定作業編號無效');
+ const snap=await getDoc(doc(db,'englishAssignments',assignmentId));
+ return snap.exists()&&snap.data().published===true?{...snap.data(),id:snap.id}:null;
+}
+window.schoolHub={listAssignments,getAssignment,registerSubject,saveSession,showAwardCelebration,showSaveError,showDashboard,login,logout,getDashboard,getEnglishMastery,onChange,get user(){return currentUser},configured,formatTime,badgeDefs,names};window.schoolHubReady=authReady;
 export {registerSubject,login,logout,getDashboard,onChange,showAwardCelebration,showDashboard,formatTime,badgeDefs,names,configured,authReady};
