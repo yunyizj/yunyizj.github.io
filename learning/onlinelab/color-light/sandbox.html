@@ -9,7 +9,7 @@
 <section class="controls" id="controls">
 <div class="row"><span class="label">色塊</span><div id="palette" class="swatches"></div><label class="custom">自訂<input type="color" id="custom-color" value="#ff8800" aria-label="自訂色塊"></label></div>
 <div class="row"><span class="label">色光</span><div id="lamps" class="swatches lamp"></div><label class="custom">自訂<input type="color" id="custom-light" value="#ff8800" aria-label="自訂色光"></label></div>
-<div class="row compact"><button id="draw" class="active">畫筆</button><button id="erase">橡皮擦</button><button id="pan">移動畫布</button><button id="undo" disabled>復原</button><button id="redo" disabled>重做</button><button id="grid" class="active">格線</button><button id="clear">清空</button></div>
+<div class="row compact"><button id="draw" class="active">畫筆</button><button id="erase">橡皮擦</button><button id="pan">移動畫布</button><button id="undo" title="上一步" aria-label="上一步" disabled>↶ 上一步</button><button id="redo" title="下一步" aria-label="下一步" disabled>↷ 下一步</button><button id="grid" class="active">格線</button><button id="clear">清空</button></div>
 </section>
 <main class="workspace" id="workspace"><canvas id="canvas" aria-label="可平移、縮放的無限色塊畫布"></canvas><div class="current"><i id="current-color" class="dot"></i><span id="current-tool">畫筆</span><i id="current-light" class="dot" style="border-radius:50%"></i><span id="light-label">白光</span><span id="count">0 塊</span></div><div class="floating"><button id="minus" aria-label="縮小">−</button><input id="zoom" type="range" class="zoom" aria-label="縮放比例" min="-5" max="3" step="0.05" value="0"><span id="zoom-label" class="readout">100%</span><button id="plus" aria-label="放大">＋</button><button id="fit">全圖</button><button id="home">回中心</button></div></main>
 <script>
