@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid))",
+        "owner": { ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())" },
+        "meta": { ".read": "auth != null && root.child('rooms').child($room).child('owner').exists()" },
+        "groups": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('meta').child('phase').val() === 'lobby'",
+            ".validate": "newData.hasChildren(['seats','joinedAt']) && newData.child('seats').hasChildren() && newData.child('joinedAt').isNumber()",
+            "seats": { "$i": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999" } },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "entries": {
+          "$round": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('meta').child('phase').val() === 'play' && root.child('rooms').child($room).child('meta').child('round').child('rid').val() === $round && root.child('rooms').child($room).child('meta').child('roster').child($uid).val() === true && (root.child('rooms').child($room).child('meta').child('round').child('mystery').val() === true || now <= root.child('rooms').child($room).child('meta').child('round').child('endAt').val()) && !data.child('submittedAt').exists() && newData.exists() && !newData.child('grade').exists() && !newData.child('elapsed').exists() && (!newData.child('submittedAt').exists() || newData.child('submittedAt').val() === now)",
+              ".validate": "newData.hasChild('boards')",
+              "boards": { "$b": { "$i": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 7 && (!newData.parent().parent().parent().child('submittedAt').exists() || newData.val() >= 0)" } } },
+              "submittedAt": { ".validate": "newData.isNumber()" },
+              "grade": { ".validate": "newData.val() === 'correct' || newData.val() === 'wrong'" },
+              "elapsed": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}
