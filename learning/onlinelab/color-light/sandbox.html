@@ -15,7 +15,7 @@
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
-const palette=[['黑','#000000'],['紅','#ff0000'],['綠','#00ff00'],['黃','#ffff00'],['藍','#0000ff'],['洋紅','#ff00ff'],['青','#00ffff'],['白','#ffffff']],lights=[palette[7],palette[1],palette[2],palette[4],palette[3],palette[6],palette[5]];
+const palette=[['黑','#000000'],['紅','#ff0000'],['綠','#00ff00'],['黃','#ffff00'],['藍','#0000ff'],['洋紅','#ff00ff'],['青','#00ffff'],['白','#ffffff'],['墨綠','#006400'],['橘','#ff8000'],['咖啡','#79502f'],['紫','#800080']],lights=[palette[7],palette[1],palette[2],palette[4],palette[3],palette[6],palette[5]];
 const BASE=32,MIN=1,MAX=256;let side=BASE,ox=0,oy=0,w=0,h=0,dpr=1,initialized=false,grid=true,whiteBackground=false,selected='#ff0000',light='#ffffff',tool='draw',space=false,tiles=new Map(),undo=[],redo=[],stroke=null,active=null,points=new Map(),pinch=null,last=null,raf=0,cache=new Map();
 const key=(x,y)=>`${x},${y}`,xy=k=>k.split(',').map(Number),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 function reflect(c){let v=cache.get(c);if(v)return v;const a=rgb(c),b=rgb(light);v='#'+a.map((n,i)=>Math.round(n*b[i]/255).toString(16).padStart(2,'0')).join('');cache.set(c,v);return v}
