@@ -56,7 +56,7 @@ export function specialSizes(red,blue){return [3,4,5].filter(n=>specialMask(red,
 export function allowedSpecialSizes(p){const valid=specialSizes(p.red,p.blue);const chosen=Array.isArray(p.sizes)?valid.filter(n=>p.sizes.includes(n)):valid;return chosen.length?chosen:valid;}
 export function specialQuestion(red,blue,order,n=5){if(!specialSizes(red,blue).includes(n))throw Error('此字元組合不支援所選格數');const q={id:'special-'+order,n,boards:1,kind:'puzzle',type:'puzzle',specialOrder:order,conditions:[{light:1,text:red,masks:[specialMask(red,n)]},{light:4,text:blue,masks:[specialMask(blue,n)]}],duration:90,points:10,bonus:5,studentLight:false,trialAt:0,practice:false};return {...q,stock:stockFor(q).stock}}
 export const defaultSpecialPairs=()=>[{red:'L',blue:'J'},{red:'S',blue:'H'}];
-export const specialEligible=q=>q.kind==='puzzle'&&!q.practice&&!q.mystery&&!q.advanced;
+export const specialEligible=q=>q.type!=='drawn'&&q.kind==='puzzle'&&!q.practice&&!q.mystery&&!q.advanced;
 export function insertSpecial(qs,pairs){
  const slots=qs.map((q,i)=>({q,i})).filter(v=>specialEligible(v.q));
  if(pairs.length>slots.length)throw Error(`特定字詞 ${pairs.length} 組，只有 ${slots.length} 題可替換（不含練習、進階及神秘關卡）`);
