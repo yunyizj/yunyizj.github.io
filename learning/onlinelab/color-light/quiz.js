@@ -1,6 +1,6 @@
 import {plan,stockFor,mystery} from './bank.js?v=23';
 export const types={puzzle:'拼色塊',predict:'判斷呈色圖案',reflector:'選擇原始色塊圖案',lamp:'選擇照射色光',custom:'自訂文字選擇題'};
-const lamps=[1,2,4];
+const lamps=[1,2,4,3,5,6,7];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const num=(v,d,min,max)=>Number.isFinite(Number(v))&&String(v).trim()!==''?Math.max(min,Math.min(max,Math.floor(Number(v)))):d;
 export function generate({type='puzzle',size=3,count=1,points=10,bonus=5,duration=90,studentLight=false,lamp=0,prompt='',options=[],answer=0,offset=0,practice=false,trialAt=0,lightCount=0,advanced=false}={}){
