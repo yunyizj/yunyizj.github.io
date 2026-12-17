@@ -8,3 +8,7 @@ button.switch{display:inline-flex;align-items:center;gap:12px;background:#f5f7fc
 .activityOptions{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0 22px;padding:14px;background:#f1f5fc;border-radius:12px}.activityOptions label,.practiceOption{display:flex;align-items:center;gap:8px}.activityOptions input,.practiceOption input{width:18px;height:18px;accent-color:#315de8}.practiceOption{grid-column:1/-1;font-size:14px;color:#52637b}.practiceOption[hidden],[hidden]{display:none!important}#roundSetup{margin:16px 0}#roundCount{width:100px}
 
 .activityOptions label:has(input:disabled){opacity:.45;cursor:not-allowed;}
+
+.feedback{padding:18px;text-align:center;font-size:clamp(24px,5vw,42px);font-weight:800;border-radius:14px;margin:12px 0}.feedback[hidden]{display:none}.feedback.correct{background:#e5f7eb;color:#197c43}.feedback.incorrect{background:#ffebeb;color:#bc3030}.student canvas.correctBoard{outline:4px solid #35a467}.student canvas.incorrectBoard{outline:4px solid #dc5353}
+
+button.skip-small{font-size:13px;min-height:32px;padding:6px 10px;border-radius:8px;background:#f3f5f8;color:#64748b;border:1px solid #e1e7f0;font-weight:600}
