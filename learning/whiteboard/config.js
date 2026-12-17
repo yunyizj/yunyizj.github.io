@@ -1,3 +1,10 @@
+
 export const firebaseConfig = {
- apiKey: "YOUR_API_KEY", authDomain: "YOUR_PROJECT.firebaseapp.com", databaseURL: "YOUR_DATABASE_URL", projectId: "YOUR_PROJECT_ID", appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCV2y5eSqVao_vs2xO-AE-UQYZL8h3Rrwo",
+  authDomain: "live-whiteboard-25f20.firebaseapp.com",
+  databaseURL: "https://live-whiteboard-25f20-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "live-whiteboard-25f20",
+  storageBucket: "live-whiteboard-25f20.firebasestorage.app",
+  messagingSenderId: "523424403919",
+  appId: "1:523424403919:web:4f1cedb136ab9cebd6c2ba"
 };
