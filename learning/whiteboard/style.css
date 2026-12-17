@@ -11,4 +11,3 @@ button.switch{display:inline-flex;align-items:center;gap:12px;background:#f5f7fc
 
 .feedback{padding:18px;text-align:center;font-size:clamp(24px,5vw,42px);font-weight:800;border-radius:14px;margin:12px 0}.feedback[hidden]{display:none}.feedback.correct{background:#e5f7eb;color:#197c43}.feedback.incorrect{background:#ffebeb;color:#bc3030}.student canvas.correctBoard{outline:4px solid #35a467}.student canvas.incorrectBoard{outline:4px solid #dc5353}
 
-button.skip-small{font-size:13px;min-height:32px;padding:6px 10px;border-radius:8px;background:#f3f5f8;color:#64748b;border:1px solid #e1e7f0;font-weight:600}
