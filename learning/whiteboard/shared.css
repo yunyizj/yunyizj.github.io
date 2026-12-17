@@ -2,3 +2,9 @@
 
 #setup{max-width:520px}#setup article button{width:100%}
 .shape-tools,#fillTools,#opacityTools{display:inline-flex;align-items:center;gap:5px}.shape-tools{border-left:1px solid #dce4ef;padding-left:8px}.shape-tools button{font-size:23px;line-height:1;width:40px;height:40px;padding:0}#fillTools label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}#opacityValue{font-size:12px;min-width:34px}#fillTools input[type=checkbox]{accent-color:#315de8}#lock{border-color:#315de8}#board .bar{gap:7px}#roomLabel{margin-right:auto}#board{height:auto;flex:1;min-height:0}body{min-height:100dvh;display:flex;flex-direction:column}body:has(#board:not([hidden])){height:100dvh;overflow:hidden}#workspace{min-height:0}#setup{width:min(100%,520px)}
+
+#eraseTools{display:inline-flex;align-items:center;gap:5px}#eraseValue{min-width:24px;font-size:12px}#clear{color:#a52a36}
+
+#lobby{width:min(100%,520px);margin:5vh auto;padding:20px}#lobby article{text-align:center}#lobbyQR img,#lobbyQR canvas{width:220px;height:220px;margin:auto}#members{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#members span{background:#edf1ff;padding:8px 12px;border-radius:8px}#start{background:#315de8;color:white}#lobby h3,#lobby p{margin:0}
+
+#viewMembers{display:grid;gap:8px;min-width:200px;max-height:55vh;overflow:auto}#following{color:#315de8;font-weight:600}
