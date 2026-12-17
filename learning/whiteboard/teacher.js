@@ -1,5 +1,5 @@
 import {renderQuestion} from './math.js';
-import {readQuestions} from './question-editor.js?v=1.8.2';
+import {readQuestions} from './question-editor.js?v=1.8.8';
 const $=id=>document.getElementById(id),err=e=>{$('error').textContent=e.message||String(e)};
 let options={hasQuestions:true,scoring:true};let db,login,ref,set,get,update,onValue,draw;
 let uid,code,base,state={},members={},answers={},grades={},zoomId=null,unsub,hiddenBoards=false,closing=false,answersReady=false,membersReady=false;const cards=new Map();let roomStops=[],returning=false;

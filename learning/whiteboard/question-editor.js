@@ -8,3 +8,14 @@ $('csv').onchange=async e=>{await importCSV(e.target.files[0]);e.target.value=''
 function syncOptions(){const show=$('hasQuestions').checked;const scoreToggle=$('hasScoring');if(!show)scoreToggle.checked=false;scoreToggle.disabled=!show;const scoring=show&&scoreToggle.checked;$('questionSetup').hidden=!show;$('roundSetup').hidden=show;for(const r of $('questions').children){const practice=r.querySelector('.practiceOption input').checked;r.children[1].hidden=!scoring;r.children[1].disabled=practice||!scoring;r.querySelector('.practiceOption').hidden=!scoring;}document.querySelector('.columns').children[1].hidden=!scoring;}
 $('hasQuestions').onchange=$('hasScoring').onchange=syncOptions;syncOptions();
 export function readQuestions(){const scoring=$('hasQuestions').checked&&$('hasScoring').checked;if(!$('hasQuestions').checked){const n=Number($('roundCount').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('回合數須為 1–100');return Array.from({length:n},()=>({text:'',points:0,practice:false}));}return [...$('questions').children].map(r=>{const practice=r.querySelector('.practiceOption input').checked;return {text:r.children[0].value.trim(),points:scoring&&!practice?Number(r.children[1].value):0,practice};});}
+
+$('downloadCSV').onclick=()=>{
+ const rows=[['請寫出光的三原色。',5],[String.raw`$\frac{3}{4}+\frac{2}{5}=?$`,10],['化簡 $3x+5x-7$',15]];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\uFEFF',csv,'\r\n'],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='whiteboard-example.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+$('uploadHelp').onclick=()=>{renderQuestion($('helpMath1'),String.raw`$\frac{3}{4}$`);renderQuestion($('helpMath2'),'化簡 $3x+5x$');$('uploadDialog').showModal()};
+$('closeUploadHelp').onclick=()=>$('uploadDialog').close();
+$('uploadDialog').addEventListener('click',e=>{if(e.target!==$('uploadDialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()});
