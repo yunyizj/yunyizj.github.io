@@ -1,3 +1,4 @@
+v1.5 更新：保留線上 config.js，不要刪除。先將 database.rules.json 貼入獨立 Whiteboard Firebase 規則並發布，再覆蓋其餘檔案。新安裝可將 config.example.js 複製為 config.js 並填入參數。重複提交預設關閉，開啟後學生按修改答案解除提交，再次提交以新時間排名。全員提交自動批改。尚未實際連線測試。
 Live Whiteboard v1.2
 1. 建立 Firebase 專案與 Realtime Database，啟用 Authentication 的匿名登入。
 2. 將 Firebase 網頁應用程式設定填入 config.js。
