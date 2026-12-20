@@ -1,4 +1,4 @@
-import {ink,bounds,setupTools} from './board-tools.js?v=20';
+import {ink,bounds,setupTools} from './board-tools.js?v=22';
 const $=id=>document.getElementById(id);const data={};let listener=null;let seq=0;const snapshot=v=>({val:()=>v});function onValue(p,cb){listener={p,cb};cb(snapshot(data[p]||{}));return ()=>{listener=null}}function push(p){const key=String(++seq);return {key,p:p+'/'+key}}async function set(r,v){const p=typeof r==='string'?r:r.p;const parts=p.split('/');const base=parts.slice(0,2).join('/');if(parts.length===2){data[base]=v||{}}else{data[base]??={};if(v===null)delete data[base][parts[2]];else data[base][parts[2]]=v}if(listener?.p===base)listener.cb(snapshot({...data[base]}))}
 let uid="local",room="personal",meta={mode:document.body.dataset.mode,pages:1,drawing:true,started:true,closed:false},teacher=true,page=0,strokes={},off=[],offPage,tool='pen',zoom=1,ox=0,oy=0,active=null,pointers=new Map(),pinch=null,history=[];
 const tools=['pen','eraser','pan','line','arrow','triangle','square','circle'];const shapes=['line','arrow','triangle','square','circle'];

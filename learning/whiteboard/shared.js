@@ -1,4 +1,4 @@
-import {ink,bounds,setupTools} from './board-tools.js?v=20';
+import {ink,bounds,setupTools} from './board-tools.js?v=22';
 import {$,db,login,ref,set,get,update,onValue,push,runTransaction} from './common.js';
 let uid,room,meta,teacher=false,page=0,strokes={},off=[],offPage,tool='pen',zoom=1,ox=0,oy=0,active=null,pointers=new Map(),pinch=null,history=[];
 let members={},views={},lastView='',viewTimer=null,applying=false;
