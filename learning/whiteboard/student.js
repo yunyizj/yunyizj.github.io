@@ -1,4 +1,4 @@
-import {setupTools} from './board-tools.js?v=26';
+import {setupTools} from './board-tools.js?v=28';
 import {renderQuestion} from './math.js';
 import {$,err,db,login,ref,set,get,update,onValue,push,serverTimestamp,draw} from './common.js';
 let uid,team,base,state={},strokes={},current=null,key=null,unsub,submitted=false,busy=false,eraser=false,pending=Promise.resolve(),timer=0;const canvas=$('canvas');$('roomCode').value=new URLSearchParams(location.search).get('room')||'';
