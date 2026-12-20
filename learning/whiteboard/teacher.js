@@ -1,3 +1,4 @@
+import {setupTools} from './board-tools.js?v=20';
 import {renderQuestion} from './math.js';
 import {readQuestions} from './question-editor.js?v=timer3';
 const $=id=>document.getElementById(id),err=e=>{$('error').textContent=e.message||String(e)};
@@ -78,3 +79,6 @@ $('downloadWorks').onclick=async()=>{
   await exportWorks({teams,questions,all,grades,skipped,options,code,draw,progress:(n,total)=>button.textContent=`製作 PDF ${n}/${total}`});
  }catch(e){err(e)}finally{exporting=false;button.disabled=back.disabled=false;button.textContent='下載所有學生作品 PDF'}
 };
+
+setupTools({root:$("room"),toolbar:$("roundControls")});
+const boardGrid=$("boards"), boardHome=boardGrid.parentNode, boardNext=boardGrid.nextSibling;new MutationObserver(()=>{if($("room").classList.contains("wb-fullscreen"))$("room").append(boardGrid);else if(boardGrid.parentNode!==boardHome)boardHome.insertBefore(boardGrid,boardNext)}).observe($("room"),{attributes:true,attributeFilter:["class"]});
