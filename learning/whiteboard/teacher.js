@@ -1,4 +1,4 @@
-import {setupTools} from './board-tools.js?v=29';
+import {setupTools} from './board-tools.js?v=30';
 import {renderQuestion} from './math.js';
 import {readQuestions} from './question-editor.js?v=timer3';
 const $=id=>document.getElementById(id),err=e=>{$('error').textContent=e.message||String(e)};
